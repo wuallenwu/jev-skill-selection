@@ -101,3 +101,14 @@ def test_is_ok_reclassifies_old_rows():
     assert run.is_ok({"status": "ok", "error": "AgentTimeoutError: Agent execution timed out"})
     assert not run.is_ok({"status": "ok", "error": "RuntimeError: x__env: failed to send keys"})  # pre-fix row
     assert not run.is_ok({"status": "error", "error": "CancelledError: "})
+
+
+def test_placebo_and_nearmiss_have_no_curated():
+    for t in C.tasks():
+        if t not in open(C.DATA / "task_set.txt").read().split():
+            continue
+        for size in ("1k", "35k"):
+            r = C.select("degraded-0", t, size, 0, 0)
+            n = C.select("nearmiss", t, size, 0, 0)
+            assert len(r) == 3 and len(n) == 3 and not set(r + n) & set(C.curated(t))
+            assert set(n) <= set(C.picks("embedding", size)[t])

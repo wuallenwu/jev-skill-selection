@@ -45,7 +45,7 @@ def check(rows, require_oracle_gap=True) -> list[str]:
     errs += [f"run {r['run_id']} ({r['condition']}, {r['task_id']}): {len(r['skills_unlisted'])} skills not listed, e.g. {r['skills_unlisted'][:3]}"
              for r in rows if r.get("skills_unlisted")]
     # 4. Replay 3 random deterministic-selector runs
-    det = [r for r in rows if r["condition"] in C.DETERMINISTIC | {"degraded-25", "degraded-50", "degraded-75"}]
+    det = [r for r in rows if r["condition"] in C.DETERMINISTIC | {"degraded-0", "degraded-25", "degraded-50", "degraded-75"}]
     for r in random.Random(0).sample(det, min(3, len(det))):
         again = C.select(r["condition"], r["task_id"], r["library_size"], r["run_idx"], r["seed"], r["k"])
         if again != r["skills_selected"]:

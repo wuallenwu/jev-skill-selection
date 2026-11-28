@@ -1,6 +1,7 @@
 """Which skills each run gets. Pure functions over the committed data/ files, so selections can be replayed.
 
-Conditions: none | oracle | degraded-25 | degraded-50 | degraded-75 | full-list | bm25 | embedding | skillret | jev
+Conditions: none | oracle | degraded-0/25/50/75 | full-list | bm25 | embedding | skillret | jev | nearmiss
+degraded-0 = k random non-curated skills (placebo). nearmiss = embedding's ranking with this task's curated skills removed.
 """
 import json, random
 from functools import cache
@@ -8,8 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-CONDITIONS = ["none", "oracle", "degraded-25", "degraded-50", "degraded-75", "full-list", "bm25", "embedding", "skillret", "jev"]
-DETERMINISTIC = {"bm25", "embedding", "skillret"}  # same pick for every run -> replay check
+CONDITIONS = ["none", "oracle", "degraded-0", "degraded-25", "degraded-50", "degraded-75", "full-list", "bm25", "embedding", "skillret", "jev", "nearmiss"]
+DETERMINISTIC = {"bm25", "embedding", "skillret", "nearmiss"}  # same pick for every run -> replay check
 SIZE_FREE = {"none", "oracle"}                     # don't depend on library size
 
 
@@ -53,6 +54,8 @@ def select(condition: str, task: str, size: str, run_idx: int, seed: int, k: int
         for _ in range(k):  # each slot: curated w.p. p (without replacement), else a random distractor
             out.append(cur.pop() if cur and rng.random() < p else rng.choice([s for s in pool if s not in out]))
         return out
+    if condition == "nearmiss":  # related-but-wrong: the embedding selector's best non-curated skills
+        return [s for s in picks("embedding", size)[task] if s not in curated(task)][:k]
     if condition in DETERMINISTIC:
         return picks(condition, size)[task][:k]
     if condition == "jev":
