@@ -96,3 +96,8 @@ Each entry: decision — reason. Proposed ones are marked **(proposed)** until y
 - Final: 2,520/2,520 (none/oracle/embedding/jev/bm25/skillret) + 1,764/1,764 (degraded-25/50/75, full-list) completed rows. Modal ≈ $206 since the grid started; SAIL ≈ $244.
 - **Full-list exclusion:** 9 of 252 full-list runs (drone-planning-control 3, fix-visual-stability 3, threejs-to-obj 2, jax-computing-basics 1) listed 0 of the 1,000 skills in the agent prompt. Cause not yet diagnosed (likely the 1,000-file listing step failing intermittently in those images). Excluded from full-list analysis (n = 243); every other condition has 0 runs with unlisted skills.
 - bike-rebalance (no-network) needed tmux baked into its image; its first 6 errored rows were retried on the fixed image.
+
+## GLM-5.3 subset (2026-11-28)
+- 39 tasks where DeepSeek's oracle beat none (`data/glm_subset.txt`); none, oracle, jev-1k, embedding-1k; 1 run each; SAIL `zai-org/GLM-5.3`. 156/156 rows, SAIL ledger ≈ $90.
+- **Timeouts dominate GLM:** 31–46% of GLM runs hit the task's agent timeout, against 9–27% for DeepSeek on the same tasks. GLM passes 0.74–0.80 of the runs it finishes. Task timeouts are SkillsBench's own and were not scaled per model, so GLM results mix capability with SAIL latency. Report them that way.
+- DeepSeek's none/oracle numbers on this subset are selection-biased (the subset was chosen from them); its selector numbers and all GLM numbers are not.

@@ -239,5 +239,37 @@ def figures(summary, rows):
     print(f"figures -> {FIGS}")
 
 
+def model_compare():
+    """DeepSeek vs GLM-5.3 on the GLM subset (39 tasks where DeepSeek oracle > none), 1K library. Paired over tasks."""
+    glm_p = ROOT / "results/grid/full-glm-5.3.jsonl"
+    if not glm_p.exists():
+        return
+    subset = set((ROOT / "data/glm_subset.txt").read_text().split())
+    ds = [r for r in load([ROOT / "results/grid/full-deepseek-v4-flash.jsonl"]) if r["task_id"] in subset]
+    glm = [r for r in load([glm_p]) if r["task_id"] in subset]
+    conds = [("none", "-"), ("embedding", "1k"), ("jev", "1k"), ("oracle", "-")]
+    md = ["| Condition | DeepSeek V4 Flash (3 runs/task) | GLM-5.3 (1 run/task) |", "|---|---|---|"]
+    pts = {}
+    for c in conds:
+        cells = []
+        for name, rows in (("ds", ds), ("glm", glm)):
+            pt = per_task([r for r in rows if cell_key(r) == c])
+            pts[(name, c)] = pt
+            lo, hi = boot_ci(list(pt.values()))
+            cells.append(f"{statistics.mean(pt.values()):.3f} [{lo:.3f}, {hi:.3f}] (n={len(pt)})")
+        md.append(f"| {LABEL.get(c[0], c[0])} | " + " | ".join(cells) + " |")
+    md += ["", "Paired over tasks (same model):", ""]
+    for name, label in (("ds", "DeepSeek"), ("glm", "GLM-5.3")):
+        for a, b in ((("oracle", "-"), ("none", "-")), (("jev", "1k"), ("none", "-")), (("embedding", "1k"), ("none", "-")),
+                     (("oracle", "-"), ("jev", "1k")), (("oracle", "-"), ("embedding", "1k")), (("jev", "1k"), ("embedding", "1k"))):
+            d, (lo, hi), p, n = paired(pts[(name, a)], pts[(name, b)])
+            md.append(f"- {label}: {LABEL.get(a[0], a[0])} − {LABEL.get(b[0], b[0])} = {d:+.3f} [{lo:+.3f}, {hi:+.3f}], p = {p:.3f} (n = {n})")
+    md += ["", "Subset = tasks where DeepSeek's oracle beat no-skills, so DeepSeek's own oracle − none gap here is inflated by selection; "
+           "GLM's is not (independent runs)."]
+    (OUT / "model_compare.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+
+
 if __name__ == "__main__":
-    main(sys.argv[1:] or sorted(str(p) for p in (ROOT / "results/grid").glob("*.jsonl")))
+    main(sys.argv[1:] or sorted(str(p) for p in (ROOT / "results/grid").glob("*.jsonl") if "glm" not in p.name))
+    model_compare()
