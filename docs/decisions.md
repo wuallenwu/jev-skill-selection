@@ -101,3 +101,8 @@ Each entry: decision — reason. Proposed ones are marked **(proposed)** until y
 - 39 tasks where DeepSeek's oracle beat none (`data/glm_subset.txt`); none, oracle, jev-1k, embedding-1k; 1 run each; SAIL `zai-org/GLM-5.3`. 156/156 rows, SAIL ledger ≈ $90.
 - **Timeouts dominate GLM:** 31–46% of GLM runs hit the task's agent timeout, against 9–27% for DeepSeek on the same tasks. GLM passes 0.74–0.80 of the runs it finishes. Task timeouts are SkillsBench's own and were not scaled per model, so GLM results mix capability with SAIL latency. Report them that way.
 - DeepSeek's none/oracle numbers on this subset are selection-biased (the subset was chosen from them); its selector numbers and all GLM numbers are not.
+
+## Gemma 4 31B subset + GLM-5.3-Flash pilot (2026-11-28)
+- Gemma: same 39-task subset and conditions as GLM, 1 run each, 156/156. SAIL ledger ≈ $14. Gemma opens a provided skill in only 38% of runs (DeepSeek 85%, GLM 98%) and usually declares completion after ~8 steps.
+- Gemma Jev − embedding = −0.21 (p = 0.02) even though Jev's recall is higher (0.78 vs 0.74). Gemma opened Jev's picks less often (25% vs 43%), and 2 tasks with identical picks differed in outcome, so single-run noise is large. This is one of 18 paired tests in `results/model_compare.md`, so it does not survive a multiple-comparison correction.
+- GLM-5.3-Flash pilot (5 tasks × none/oracle): oracle 3/5, none 0/5, 7/10 timeouts. It is not a clean middle tier (similar to DeepSeek on oracle, slower), so the full subset was not run.

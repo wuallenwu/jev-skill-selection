@@ -240,36 +240,43 @@ def figures(summary, rows):
 
 
 def model_compare():
-    """DeepSeek vs GLM-5.3 on the GLM subset (39 tasks where DeepSeek oracle > none), 1K library. Paired over tasks."""
-    glm_p = ROOT / "results/grid/full-glm-5.3.jsonl"
-    if not glm_p.exists():
-        return
+    """Every agent model on the GLM subset (39 tasks where DeepSeek oracle > none), 1K library. Paired over tasks."""
     subset = set((ROOT / "data/glm_subset.txt").read_text().split())
-    ds = [r for r in load([ROOT / "results/grid/full-deepseek-v4-flash.jsonl"]) if r["task_id"] in subset]
-    glm = [r for r in load([glm_p]) if r["task_id"] in subset]
+    models = [("DeepSeek V4 Flash (3 runs)", "full-deepseek-v4-flash"), ("GLM-5.3 (1 run)", "full-glm-5.3"),
+              ("Gemma 4 31B (1 run)", "full-gemma-4-31b")]
+    models = [(n, f) for n, f in models if (ROOT / f"results/grid/{f}.jsonl").exists()]
     conds = [("none", "-"), ("embedding", "1k"), ("jev", "1k"), ("oracle", "-")]
-    md = ["| Condition | DeepSeek V4 Flash (3 runs/task) | GLM-5.3 (1 run/task) |", "|---|---|---|"]
-    pts = {}
+    data, pts = {}, {}
+    for n, f in models:
+        data[n] = [r for r in load([ROOT / f"results/grid/{f}.jsonl"]) if r["task_id"] in subset]
+    md = ["| Condition | " + " | ".join(n for n, _ in models) + " |", "|---|" + "---|" * len(models)]
     for c in conds:
         cells = []
-        for name, rows in (("ds", ds), ("glm", glm)):
-            pt = per_task([r for r in rows if cell_key(r) == c])
-            pts[(name, c)] = pt
+        for n, _ in models:
+            pt = per_task([r for r in data[n] if cell_key(r) == c])
+            pts[(n, c)] = pt
             lo, hi = boot_ci(list(pt.values()))
-            cells.append(f"{statistics.mean(pt.values()):.3f} [{lo:.3f}, {hi:.3f}] (n={len(pt)})")
+            cells.append(f"{statistics.mean(pt.values()):.2f} [{lo:.2f}, {hi:.2f}]")
         md.append(f"| {LABEL.get(c[0], c[0])} | " + " | ".join(cells) + " |")
-    md += ["", "Paired over tasks (same model):", ""]
-    for name, label in (("ds", "DeepSeek"), ("glm", "GLM-5.3")):
+    for label, fn in (("Timed out", lambda r: (r.get("error") or "").startswith("AgentTimeout")),
+                      ("Opened a provided skill", lambda r: bool(r.get("skills_opened")))):
+        cells = []
+        for n, _ in models:
+            v = [fn(r) for r in data[n] if r["condition"] != "none" or label == "Timed out"]
+            cells.append(f"{statistics.mean(v):.0%}")
+        md.append(f"| *{label}* | " + " | ".join(cells) + " |")
+    md += ["", "Paired over tasks, within each model:", ""]
+    for n, _ in models:
         for a, b in ((("oracle", "-"), ("none", "-")), (("jev", "1k"), ("none", "-")), (("embedding", "1k"), ("none", "-")),
                      (("oracle", "-"), ("jev", "1k")), (("oracle", "-"), ("embedding", "1k")), (("jev", "1k"), ("embedding", "1k"))):
-            d, (lo, hi), p, n = paired(pts[(name, a)], pts[(name, b)])
-            md.append(f"- {label}: {LABEL.get(a[0], a[0])} − {LABEL.get(b[0], b[0])} = {d:+.3f} [{lo:+.3f}, {hi:+.3f}], p = {p:.3f} (n = {n})")
-    md += ["", "Subset = tasks where DeepSeek's oracle beat no-skills, so DeepSeek's own oracle − none gap here is inflated by selection; "
-           "GLM's is not (independent runs)."]
+            d, (lo, hi), p, k = paired(pts[(n, a)], pts[(n, b)])
+            md.append(f"- {n}: {LABEL.get(a[0], a[0])} − {LABEL.get(b[0], b[0])} = {d:+.3f} [{lo:+.3f}, {hi:+.3f}], p = {p:.3f} (n = {k})")
+    md += ["", "Subset = tasks where DeepSeek's oracle beat no-skills, so DeepSeek's none/oracle here are selection-biased; "
+           "its selector rows and the other models are not. Agent timeouts are SkillsBench's per-task limits, unscaled."]
     (OUT / "model_compare.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or sorted(str(p) for p in (ROOT / "results/grid").glob("*.jsonl") if "glm" not in p.name))
+    main(sys.argv[1:] or sorted(str(p) for p in (ROOT / "results/grid").glob("*.jsonl") if "deepseek" in p.name))
     model_compare()
