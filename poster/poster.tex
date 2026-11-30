@@ -99,10 +99,9 @@
 \begin{column}{\colwidth}
 
 \begin{alertblock}{Answer: selectors capture most of the gain}
-  Selectors recover \textbf{64--86\%} of what the curated skills add. Perfect retrieval could add at most
-  \textbf{3--9 points} more, while the agent still fails \textbf{46\%} of tasks with the curated skills.
-  Better retrieval can close only the small pink segment. The large right-hand segment is tasks the agent fails even
-  with the right skills.
+  Selectors recover \textbf{64--86\%} of what the curated skills add. Embedding, SKILLRET and Jev are 4--6 points
+  below the oracle, a gap that is not significant. Only BM25 is clearly lower (9 points, \textit{p} = 0.01 at 1K).
+  Meanwhile the agent fails \textbf{46\%} of tasks even with the curated skills.
 
   \vspace{0.6ex}
   \centering
@@ -121,7 +120,8 @@
 
   \raggedright
   \vspace{0.4ex}
-  Share of tasks, DeepSeek V4 Flash, averaged over the four selectors and both library sizes.
+  Better retrieval can close only the pink segment. Share of tasks, DeepSeek V4 Flash, averaged over the four
+  selectors and both library sizes.
 \end{alertblock}
 
 \begin{alertblock}{Non-curated skills do not help}
@@ -206,15 +206,16 @@
      & \textbf{Gemma 4} & \textbf{DeepSeek} & \textbf{GLM-5.3} \\
     \midrule
     Pass rate, no skills       & 0.08 & 0.16 & 0.28 \\
-    Pass rate, best selector   & 0.26 & 0.62 & 0.54 \\
+    Pass rate, embedding       & 0.26 & 0.62 & 0.51 \\
+    Pass rate, oracle          & 0.21 & 0.76 & 0.51 \\
     Opened a provided skill    & \textbf{38\%} & 85\% & 98\% \\
     Ran out of time            & 3\%  & 14\% & \textbf{36\%} \\
     \bottomrule
   \end{tabular}
 
   \raggedright
-  39-task subset (chosen from DeepSeek's runs, so its no-skills score is biased low). Gemma often ignored its
-  skills and GLM-5.3 often ran out of time, so retrieval was not their limit either.
+  For GLM-5.3 and Gemma the embedding selector matches the oracle. (The subset was chosen from DeepSeek's runs,
+  so DeepSeek's numbers here are biased.)
 \end{block}
 
 \begin{block}{Inside the runs (29 trajectories read)}
@@ -237,10 +238,10 @@
 
 \begin{alertblock}{Takeaways}
   \begin{enumerate}
-    \item Selectors recover 64--86\% of the oracle's gain and tie with each other.
+    \item Learned selectors are within 4--6 points of the oracle; BM25 is 9 below.
     \item Only curated skills help; random or related ones do not.
     \item Retrieving three skills beats listing the whole library.
-    \item Even with curated skills agents fail 46\%: skill use is the bigger problem.
+    \item Agents fail 46\% of tasks even with the curated skills.
   \end{enumerate}
 \end{alertblock}
 
