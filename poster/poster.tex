@@ -1,155 +1,184 @@
-% 11-768 poster. CMU SCS print spec: 48in x 36in landscape, single page, >=0.5in margins, fonts embedded.
-% Build: cd poster && latexmk -g -pdf poster.tex  (-g: latexmk misses image changes) && pdfinfo poster.pdf | grep "Page size"   (expect 3456 x 2592 pts)
+% 11-768 poster on the Gemini theme (github.com/anishathalye/gemini, MIT license; see GEMINI_LICENSE.md).
+% Print spec: 48in x 36in landscape, single page, >=0.5in margins, fonts embedded.
+% Build with LuaLaTeX (Overleaf: Menu -> Compiler -> LuaLaTeX):  latexmk -g -lualatex poster.tex
 \documentclass[final]{beamer}
-\usepackage[size=custom,width=121.92,height=91.44,scale=0.9]{beamerposter} % body >= 30pt (spec: 28-32)
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{newunicodechar}\newunicodechar{→}{\ensuremath{\rightarrow}}\newunicodechar{±}{\ensuremath{\pm}}
-\usepackage[default]{opensans}  % CMU brand typeface
-\usepackage{booktabs,graphicx,xcolor,tikz}
-\usetikzlibrary{arrows.meta,positioning}
 
-\definecolor{ink}{HTML}{1f1f1e}
-\definecolor{ink2}{HTML}{4a4a48}
-\definecolor{accent}{HTML}{C41230}  % Carnegie Red (brand.cmu.edu)
-\definecolor{band}{HTML}{F2F2F2}  % light Steel Gray
-\setbeamercolor{block title}{fg=white,bg=accent}
-\setbeamercolor{block body}{fg=ink,bg=band}
-\setbeamercolor{normal text}{fg=ink}
-\usefonttheme{professionalfonts}
-\setbeamertemplate{navigation symbols}{}
-\setbeamersize{text margin left=1.2in,text margin right=1.2in}  % print spec: >=0.5in
-\setbeamerfont{itemize/enumerate body}{size=\Large}
-\setbeamertemplate{itemize item}{\color{accent}$\bullet$}
-\setbeamerfont{block title}{size=\Huge,series=\bfseries}
-\setbeamertemplate{block begin}{\vskip0.4ex\begin{beamercolorbox}[wd=\linewidth,sep=0.5ex]{block title}\usebeamerfont{block title}\insertblocktitle\end{beamercolorbox}%
-  \begin{beamercolorbox}[wd=\linewidth,sep=1ex]{block body}\Large}
-\setbeamertemplate{block end}{\end{beamercolorbox}\vskip3ex}
-\newcommand{\fig}[2][\linewidth]{\includegraphics[width=#1]{figs/#2.pdf}}
-\newcommand{\bignum}[1]{{\fontsize{90}{96}\selectfont\bfseries\color{accent}#1}}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[size=custom,width=121.92,height=91.44,scale=1.4]{beamerposter}
+\usetheme{gemini}
+\usecolortheme{cmu}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{anyfontsize}
+
+% (N+1)*\sepwidth + N*\colwidth = \paperwidth
+\newlength{\sepwidth}
+\newlength{\colwidth}
+\setlength{\sepwidth}{0.025\paperwidth}
+\setlength{\colwidth}{0.3\paperwidth}
+\setlength{\tabcolsep}{0.7em}
+\newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
+
+\title{Skill selectors help agents only by finding the right skill}
+\author{Allen Wu \and Daniel Guo}
+\institute[CMU]{Carnegie Mellon University}
+
+\footercontent{11-768 AI Agents \hfill Carnegie Mellon University, Fall 2026 \hfill SkillsBench $\cdot$ SkillsMP $\cdot$ Harbor $\cdot$ Modal}
+
+\logoright{\includegraphics[height=3cm]{cmu-wordmark.png}}
 
 \begin{document}
 \begin{frame}[t]
-\vspace*{0.9in}
-\begin{columns}[T,totalwidth=\textwidth]
-\begin{column}{0.80\textwidth}
-  {\fontsize{110}{120}\selectfont\bfseries Skill selectors help agents only by finding the right skill\par}
-  \vspace{0.8ex}
-  {\LARGE\color{ink2} Allen Wu, Daniel Guo \quad·\quad Carnegie Mellon University\par}
-\end{column}
-\begin{column}{0.18\textwidth}
-  % Official CMU wordmark: download from brand.cmu.edu (Wordmark Horizontal), save as poster/cmu-wordmark.pdf or .png.
-  % Brand rules: use the file as-is, horizontal >= 2in wide, clear space >= 1 M-width.
-  \IfFileExists{cmu-wordmark.pdf}{\includegraphics[width=\linewidth]{cmu-wordmark.pdf}}{%
-  \IfFileExists{cmu-wordmark.png}{\includegraphics[width=\linewidth]{cmu-wordmark.png}}{%
-  \fbox{\parbox[c][0.05\paperwidth][c]{\linewidth}{\centering\Large CMU logo}}}}
-\end{column}
-\end{columns}
-\vspace{2ex}
+\begin{columns}[t]
+\separatorcolumn
 
-\begin{columns}[T,totalwidth=\textwidth]
+% ==================== left ====================
+\begin{column}{\colwidth}
 
-% ===== left: question + setup =====
-\begin{column}{0.27\textwidth}
-\begin{block}{Question}
-Agents pull skills from libraries of 35K+, but only a few fit in context.\\[0.5ex]
-\textbf{Does better skill retrieval make agents succeed more?}
+\begin{block}{Motivation}
+  Agents now load \textbf{skills}, reusable instructions and scripts, from public libraries with 35K+ entries.
+  Only a few fit in context, so a \textbf{selector} has to pick them.
+
+  \vspace{0.5ex}
+  \textbf{How much of a selector's accuracy turns into task success?}
 \end{block}
+
 \begin{block}{Setup}
-\centering
-\begin{tikzpicture}[node distance=1.6cm, every node/.style={draw=accent,very thick,fill=white,align=center,minimum height=5.5cm,text width=22cm,font=\Large}, >={Stealth[length=8mm]}]
-  \node (t) {84 SkillsBench tasks};
-  \node (s) [below=of t] {Selector picks 3 skills\\from 1K or 35K};
-  \node (a) [below=of s] {Agent runs in sandbox};
-  \node (v) [below=of a] {Pass / fail};
-  \draw[->,very thick,accent] (t)--(s); \draw[->,very thick,accent] (s)--(a); \draw[->,very thick,accent] (a)--(v);
-\end{tikzpicture}\\[1ex]
-\raggedright Selectors: BM25, embedding, SKILLRET, \textbf{Jev}
+  \centering
+  \begin{tikzpicture}[node distance=0.9cm, >={Stealth[length=4mm]},
+      box/.style={draw=black!60,thick,rounded corners=4pt,align=center,minimum height=3.2cm,text width=0.85\linewidth}]
+    \node[box] (t) {\textbf{84 SkillsBench tasks}\\ 20+ domains, verifier-graded};
+    \node[box,below=of t] (s) {\textbf{Selector picks 3 skills}\\ from a 1K or 35K library (SkillsMP)};
+    \node[box,below=of s] (a) {\textbf{Agent works in a sandbox}\\ terminus-2 on Modal};
+    \node[box,below=of a] (v) {\textbf{Pass / fail}};
+    \draw[->,thick] (t)--(s); \draw[->,thick] (s)--(a); \draw[->,thick] (a)--(v);
+  \end{tikzpicture}
+
+  \vspace{1ex}
+  \raggedright
+  \begin{itemize}
+    \item \textbf{Selectors:} BM25, Qwen3-Embedding, SKILLRET, Jev
+    \item \textbf{Conditions:} no skills; oracle (curated skills); oracle with skills randomly swapped out; random 3; near-miss; whole library in the prompt
+    \item \textbf{Agents:} DeepSeek V4 Flash (main, 3 runs per cell), GLM-5.3, Gemma 4 31B
+    \item \textbf{Stats:} per-task means, 95\% bootstrap CIs, paired permutation tests
+  \end{itemize}
 \end{block}
+
 \begin{block}{Example: one skill carries the task}
-Crystallographic Wyckoff-position task (3 curated skills):\\[0.5ex]
-\bignum{+0.92} pass with its key skill\\
-\bignum{+0.16} with the next-best one\\[0.5ex]
-Across 61 multi-skill tasks: best skill +0.23, second +0.10.
+  On the crystallographic Wyckoff-position task (3 curated skills), having its key skill raises the pass
+  rate by \textbf{+0.92}; the next-best skill adds only \textbf{+0.16}.
+  Across 61 multi-skill tasks the best skill adds +0.23 on average, the second +0.10.
 \end{block}
-\begin{block}{Conditions}
-\begin{itemize}
-  \item No skills, oracle, degraded oracle
-  \item Random 3, near-miss
-  \item Whole library in the prompt
-\end{itemize}
-Agents: DeepSeek V4 Flash (3 runs), GLM-5.3, Gemma 4 31B
-\end{block}
-\end{column}
 
-% ===== middle: main result =====
-\begin{column}{0.42\textwidth}
+\end{column}
+\separatorcolumn
+
+% ==================== middle ====================
+\begin{column}{\colwidth}
+
 \begin{block}{Selectors close most of the gap to oracle}
-\centering\fig{fig1_poster}\\[0.3ex]
-\raggedright No skills \textbf{0.29} → oracle \textbf{0.54}; all four selectors \textbf{0.45–0.51}, statistically tied.
-\end{block}
-\begin{block}{Wrong skills do nothing, even related ones}
-\centering
-\begin{tabular}{lc}
-\toprule
-3 skills given & Gain vs no skills \\
-\midrule
-Random            & +0.04 (n.s.) \\
-Related but wrong & \phantom{+}0.00 (n.s.) \\
-Selector's picks  & \textbf{+0.21} \\
-\bottomrule
-\end{tabular}\\[0.5ex]
-\raggedright Agents read related skills (36\%) but gain nothing.
-\end{block}
-\begin{block}{Pass rises with curated skills retrieved}
-\centering
-\begin{tabular}{lc}
-\toprule
-Curated skills among the 3 & Pass \\
-\midrule
-None & 0.34 \\
-Some & 0.42 \\
-All  & \textbf{0.54} \\
-\bottomrule
-\end{tabular}\\[0.3ex]
-{\Large 3,612 selector and degraded runs}
-\end{block}
-\end{column}
+  \centering
+  \includegraphics[width=\linewidth]{figs/fig1_poster.pdf}
 
-% ===== right: Jev + takeaways =====
-\begin{column}{0.27\textwidth}
+  \raggedright
+  No skills \textbf{0.29} $\rightarrow$ oracle \textbf{0.54}. All four selectors land at
+  \textbf{0.45--0.51} (64--86\% of the gap) and are statistically tied.
+\end{block}
+
+\begin{alertblock}{Wrong skills do nothing, even related ones}
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{3 skills given} & \textbf{Pass} & \textbf{vs.\ no skills} \\
+    \midrule
+    Random                     & 0.33 & +0.04 (n.s.) \\
+    Near-miss (related, wrong) & 0.29 & \phantom{+}0.00 (n.s.) \\
+    Embedding's picks          & 0.50 & \textbf{+0.21} (\textit{p} < .001) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1ex}
+  \raggedright
+  Agents open near-miss skills 36\% of the time but gain nothing: the benefit comes from the curated skill itself.
+\end{alertblock}
+
+\begin{block}{Pass rate rises with curated skills retrieved}
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Curated skills among the 3} & \textbf{Runs} & \textbf{Pass} \\
+    \midrule
+    None & 678  & 0.34 \\
+    Some & 1,509 & 0.42 \\
+    All  & 1,425 & \textbf{0.54} \\
+    \bottomrule
+  \end{tabular}
+\end{block}
+
+\end{column}
+\separatorcolumn
+
+% ==================== right ====================
+\begin{column}{\colwidth}
+
 \begin{block}{Jev: best recall, same success}
-\centering
-\bignum{0.60} \;{\Large vs 0.56 recall at 35K}\\[0.5ex]
-\bignum{±0} \;{\Large pass rate vs embedding}\\[1ex]
-\raggedright\textbf{Knows when it's unsure:} low confidence → pass 0.38 vs 0.52 (\textit{p} = 0.01)
-\end{block}
-\begin{block}{Weak agents ignore skills}
-\centering
-\setlength{\tabcolsep}{0.35em}
-\begin{tabular}{lccc}
-\toprule
- & Gemma & DeepSeek & GLM \\
-\midrule
-Opens a skill & \textbf{38\%} & 85\% & 98\% \\
-No skills     & 0.08 & 0.16 & 0.28 \\
-Best selector & 0.26 & 0.62 & 0.54 \\
-\bottomrule
-\end{tabular}\\[0.3ex]
-{\Large 39-task subset}
-\end{block}
-\begin{block}{Listing everything backfires}
-Whole 1K library in the prompt: \textbf{5×} tokens, \textbf{2×} timeouts, pass \textbf{0.38} vs 0.50 for a selector.
-\end{block}
-\begin{block}{Takeaways}
-\begin{itemize}
-  \item Extra recall stops paying off
-  \item Only the right skill helps
-  \item Retrieve 3; don't list the library
-\end{itemize}
-\end{block}
-\end{column}
+  \centering
+  \begin{tabular}{lcccc}
+    \toprule
+     & \multicolumn{2}{c}{\textbf{Recall@3}} & \multicolumn{2}{c}{\textbf{Pass}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+     & 1K & 35K & 1K & 35K \\
+    \midrule
+    BM25          & 0.67 & 0.51 & 0.45 & 0.46 \\
+    Qwen3-Emb     & 0.73 & 0.56 & 0.50 & 0.51 \\
+    SKILLRET      & 0.75 & 0.56 & 0.50 & 0.48 \\
+    \textbf{Jev}  & \textbf{0.75} & \textbf{0.60} & 0.50 & 0.48 \\
+    \bottomrule
+  \end{tabular}
 
+  \vspace{1ex}
+  \raggedright
+  Jev retrieves the most curated skills, yet passes no more tasks.
+  \textbf{It also knows when it's unsure:} when its top-pick confidence is below 0.5, recall falls to 0.46 and
+  pass to 0.38 (vs.\ 0.52, \textit{p} = 0.01), a usable signal to retrieve more.
+\end{block}
+
+\begin{block}{Agent strength changes the bottleneck}
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+     & \textbf{Gemma 4} & \textbf{DeepSeek} & \textbf{GLM-5.3} \\
+    \midrule
+    No skills       & 0.08 & 0.16 & 0.28 \\
+    Best selector   & 0.26 & 0.62 & 0.54 \\
+    Opens a skill   & \textbf{38\%} & 85\% & 98\% \\
+    Timed out       & 3\%  & 14\% & \textbf{36\%} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1ex}
+  \raggedright
+  39-task subset, 1K library. Weak agents ignore their skills; strong agents run out of time.
+\end{block}
+
+\begin{block}{Listing everything backfires}
+  Putting the whole 1K library in the prompt costs \textbf{5$\times$} the tokens, doubles timeouts,
+  and passes \textbf{0.38} vs.\ 0.50 for a selector.
+\end{block}
+
+\begin{alertblock}{Takeaways}
+  \begin{enumerate}
+    \item Past modest accuracy, a better selector buys little.
+    \item Only the curated skill helps; related skills don't substitute.
+    \item Retrieve a few skills; don't list the library.
+  \end{enumerate}
+\end{alertblock}
+
+\end{column}
+\separatorcolumn
 \end{columns}
 \end{frame}
 \end{document}
