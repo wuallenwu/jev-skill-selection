@@ -98,6 +98,31 @@
 % ==================== middle ====================
 \begin{column}{\colwidth}
 
+\begin{alertblock}{Answer: selectors already capture most of the gain}
+  Selectors recover \textbf{64--86\%} of what the curated skills add. Perfect retrieval could add at most
+  \textbf{3--9 points} more, while the agent still fails \textbf{46\%} of tasks with the curated skills.
+  Better retrieval can close at most the small pink segment; the large right-hand segment needs better skill use.
+
+  \vspace{0.6ex}
+  \centering
+  \begin{tikzpicture}[x=0.0093\linewidth, y=1cm]
+    \fill[black!25] (0,0) rectangle (29,3.6);
+    \fill[cmured] (29,0) rectangle (48,3.6);
+    \fill[cmured!35] (48,0) rectangle (54,3.6);
+    \fill[black!8] (54,0) rectangle (100,3.6);
+    \draw[black!50] (0,0) rectangle (100,3.6);
+    \node[align=center] at (14.5,1.8) {no skills\\0.29};
+    \node[align=center,text=white] at (38.5,1.8) {\textbf{selectors}\\+0.19};
+    \node[align=center] at (51,-1.6) {perfect\\retrieval +0.06};
+    \draw[black!60] (51,0) -- (51,-0.4);
+    \node[align=center] at (77,1.8) {\textbf{failed even with}\\\textbf{curated skills: 0.46}};
+  \end{tikzpicture}
+
+  \raggedright
+  \vspace{0.4ex}
+  Share of tasks, DeepSeek V4 Flash, averaged over the four selectors and both library sizes.
+\end{alertblock}
+
 \begin{alertblock}{Non-curated skills do not help}
   \centering
   \begin{tabular}{lcc}
@@ -120,27 +145,12 @@
   one curated skill raised the pass rate by \textbf{12 points} (\textit{p} = 0.002 at 1K, 0.006 at 35K, about
   75 tasks). Because the assignment is random, the curated skill itself causes the gain.
 
-  \centering
-  \begin{tabular}{lcc}
-    \toprule
-    \textbf{Share of curated skills received} & \textbf{Pass rate} & \textbf{Runs} \\
-    \midrule
-    None            & 0.34 & 678 \\
-    Under half      & 0.42 & 547 \\
-    Half or more    & 0.42 & 962 \\
-    All             & \textbf{0.54} & 1,425 \\
-    \bottomrule
-  \end{tabular}
+  Usually one skill does the work. Across 61 tasks with several curated skills, the most useful skill adds 0.23
+  on average and the second only 0.10. On the Wyckoff-position task, 11 of 12 runs with the pymatgen skill
+  passed and none of the 9 without it did.
 
-  \raggedright
-  All selector and degraded runs. Tasks differ across rows, so this table is correlational.
 \end{block}
 
-\begin{block}{Example: one skill matters most}
-  On the Wyckoff-position task, 11 of 12 runs with the pymatgen skill passed and none of the 9 without it did.
-  Across 61 tasks with several curated skills, the most useful skill adds 0.23 on average and the second 0.10.
-  So a selector that finds the one key skill gets most of the benefit.
-\end{block}
 
 \begin{block}{Jev}
   \centering
@@ -159,12 +169,7 @@
 
   \raggedright
   Jev ties SKILLRET for the highest recall at 1K and leads at 35K, but passes no more tasks than the others.
-
-  When Jev's top pick scores below 0.5, recall falls to 0.46 and pass rate to 0.38 (from 0.73 and 0.52). Within
-  the same task the gap is only +0.02 (\textit{p} = 0.56), so a low score marks a harder task, not a worse pick.
-
-  A score cutoff ($\geq$ 0.05) instead of a fixed three keeps 2.4 skills at 1K, with recall 0.72 and precision
-  0.82 (offline).
+  Its confidence score tracks task difficulty rather than pick quality (within-task gap +0.02, \textit{p} = 0.56).
 \end{block}
 
 
@@ -175,9 +180,21 @@
 \begin{column}{\colwidth}
 
 \begin{block}{Whole library in the prompt}
-  Listing all 1,000 skills in the prompt, the agent found the right one within four steps in 3 of 4 runs we read. But the
-  385,000-character list is resent every turn, so runs used five times the tokens, timed out twice as often, and
-  passed 38\% of tasks (vs.\ 45--50\% with a selector). A selector helps even when the library fits in context.
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+     & \textbf{All 1,000 listed} & \textbf{Embedding top 3} \\
+    \midrule
+    Pass rate                   & 0.38 & \textbf{0.50} \\
+    Ran out of time             & \textbf{31\%} & 17\% \\
+    Input tokens per run        & \textbf{2.5M} & 0.47M \\
+    Opened a curated skill      & 68\% & 83\% \\
+    \bottomrule
+  \end{tabular}
+
+  \raggedright
+  The 385,000-character list is resent every turn, so runs time out more. A selector helps even when the
+  library fits in context.
 \end{block}
 
 
@@ -195,8 +212,8 @@
   \end{tabular}
 
   \raggedright
-  On a 39-task subset (chosen from DeepSeek's runs, so DeepSeek's no-skills score is biased low), retrieval was not
-  the limit for the other models: Gemma often ignored its skills, and GLM-5.3 often ran out of time.
+  39-task subset (chosen from DeepSeek's runs, so its no-skills score is biased low). Gemma often ignored its
+  skills and GLM-5.3 often ran out of time, so retrieval was not their limit either.
 \end{block}
 
 \begin{block}{Inside the runs (29 trajectories read)}
@@ -209,22 +226,20 @@
     \item The selector did not retrieve the skill that mattered (2)
     \item Other causes (4)
   \end{itemize}
-  In the protein-expression task, the spreadsheet skill says to recalculate formulas. The agent never opened it,
-  and the tests found 0 of 100 cells filled. Most sampled runs had a curated skill, so this shows how skills are
-  misused, not how often retrieval fails.
+  In protein-expression, the agent never opened the skill saying to recalculate formulas, and 0 of 100 cells were
+  filled. (Sampled runs had a curated skill, so this shows misuse, not retrieval failure rates.)
 
   \textbf{What 8 passing runs did}
-  3 imported the skill's code (3d-scan-calc called \texttt{MeshAnalyzer} and passed in 7 steps), at least 4 checked
-  their output with the task's own tool, and 3 needed no skill. The fastest passes reused the skill's code, so
-  skills seem most useful when they ship runnable tools.
+  3 imported the skill's code (3d-scan-calc passed in 7 steps with \texttt{MeshAnalyzer}), at least 4 checked
+  their output with the task's own tool, and 3 needed no skill. Skills seem most useful when they ship runnable code.
 \end{block}
 
 \begin{alertblock}{Takeaways}
   \begin{enumerate}
-    \item The four selectors recover 64--86\% of the oracle's gain and perform about the same.
-    \item The gain comes from retrieving the curated skill. Random or related skills give none.
-    \item Retrieving three skills works better than listing the whole library.
-    \item With the curated skills, agents still fail 46\% of tasks; using skills well is the bigger open problem.
+    \item Selectors recover 64--86\% of the oracle's gain and tie with each other.
+    \item Only curated skills help; random or related ones do not.
+    \item Retrieving three skills beats listing the whole library.
+    \item Even with curated skills agents fail 46\%: skill use is the bigger problem.
   \end{enumerate}
 \end{alertblock}
 
