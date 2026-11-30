@@ -39,7 +39,7 @@
 \setlength{\tabcolsep}{0.7em}
 \newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
 
-\title{Skill selectors help agents when they retrieve the curated skill}
+\title{Skill retrieval is not the main bottleneck for agents}
 \author{Allen Wu \and Daniel Guo}
 \institute[CMU]{Carnegie Mellon University}
 
@@ -82,24 +82,14 @@
   3 runs per task and condition.
 \end{block}
 
-\begin{block}{Example: one skill matters most}
-  On the Wyckoff-position task, 11 of 12 runs with the pymatgen skill passed and none of the 9 without it did.
-  Across 61 tasks with several curated skills, the most useful skill adds 0.23 on average and the second 0.10.
-  So a selector that finds the one key skill gets most of the benefit.
-\end{block}
+\begin{block}{Selectors close most of the gap to the oracle}
+  \centering
+  \includegraphics[width=0.85\linewidth]{figs/fig1_poster.pdf}
 
-\begin{block}{Why runs fail (21 failed runs)}
-  \begin{itemize}
-    \item Stuck in a debugging loop until the time limit (5)
-    \item Read the curated skill but got a key detail wrong (4)
-    \item Misread the task, where no skill would have helped (4)
-    \item Followed the skill exactly, but its default settings were not enough (2)
-    \item The selector did not retrieve the skill that mattered (2)
-    \item Other causes (4)
-  \end{itemize}
-  In the protein-expression task, the spreadsheet skill says to recalculate formulas. The agent never opened it,
-  and the tests found 0 of 100 cells filled. Most sampled runs had a curated skill, so this shows how skills are
-  misused, not how often retrieval fails.
+  \raggedright
+  The agent passes 29\% of tasks without skills and 54\% with the curated ones. The four selectors pass
+  45--51\%, recovering 64--86\% of that gain, and none is significantly better than another. Better retrieval
+  alone is unlikely to add much more.
 \end{block}
 
 \end{column}
@@ -107,16 +97,6 @@
 
 % ==================== middle ====================
 \begin{column}{\colwidth}
-
-\begin{block}{Selectors close most of the gap to the oracle}
-  \centering
-  \includegraphics[width=0.92\linewidth]{figs/fig1_poster.pdf}
-
-  \raggedright
-  The agent passes 29\% of tasks without skills and 54\% with the curated ones. The four selectors pass
-  45--51\%, recovering 64--86\% of that gain, and none is significantly better than another. Better retrieval
-  alone is unlikely to add much more.
-\end{block}
 
 \begin{alertblock}{Non-curated skills do not help}
   \centering
@@ -141,20 +121,11 @@
   75 tasks). Because the assignment is random, the curated skill itself causes the gain.
 \end{block}
 
-\begin{block}{Passed runs (8 runs)}
-  \begin{itemize}
-    \item 3 imported the skill's code (3d-scan-calc: \texttt{MeshAnalyzer}, 7 steps)
-    \item At least 4 checked their output with the task's own tool
-    \item 3 needed no skill
-  \end{itemize}
-  The fastest passes reused the skill's code, so skills seem most useful when they ship runnable tools.
+\begin{block}{Example: one skill matters most}
+  On the Wyckoff-position task, 11 of 12 runs with the pymatgen skill passed and none of the 9 without it did.
+  Across 61 tasks with several curated skills, the most useful skill adds 0.23 on average and the second 0.10.
+  So a selector that finds the one key skill gets most of the benefit.
 \end{block}
-
-\end{column}
-\separatorcolumn
-
-% ==================== right ====================
-\begin{column}{\colwidth}
 
 \begin{block}{Jev}
   \centering
@@ -172,15 +143,28 @@
   \end{tabular}
 
   \raggedright
-  Jev ties SKILLRET for the highest recall at 1K and leads at 35K, but passes no more tasks than the others:
-  past this level, extra recall does not turn into success.
+  Jev ties SKILLRET for the highest recall at 1K and leads at 35K, but passes no more tasks than the others.
 
   When Jev's top pick scores below 0.5, recall falls to 0.46 and pass rate to 0.38 (from 0.73 and 0.52). Within
   the same task the gap is only +0.02 (\textit{p} = 0.56), so a low score marks a harder task, not a worse pick.
 
-  Keeping skills scored at least 0.05 instead of a fixed three returns 2.4 skills at 1K with recall 0.72 and
-  precision 0.82 (offline), giving the agent fewer irrelevant skills at almost the same recall.
+  Keeping skills scored $\geq$ 0.05 instead of a fixed three gives 2.4 skills at 1K with recall 0.72 and
+  precision 0.82 (offline): fewer irrelevant skills at almost the same recall.
 \end{block}
+
+
+\end{column}
+\separatorcolumn
+
+% ==================== right ====================
+\begin{column}{\colwidth}
+
+\begin{block}{Whole library in the prompt}
+  Listing all 1,000 skills in the prompt, the agent found the right one within four steps in 3 of 4 runs we read. But the
+  385,000-character list is resent every turn, so runs used five times the tokens, timed out twice as often, and
+  passed 38\% of tasks (vs.\ 45--50\% with a selector). A selector helps even when the library fits in context.
+\end{block}
+
 
 \begin{block}{Three agent models}
   \centering
@@ -196,15 +180,28 @@
   \end{tabular}
 
   \raggedright
-  39-task subset, one run per cell (DeepSeek: three); the subset was chosen from DeepSeek's results, so its
-  no-skills score is biased low. For the other models retrieval was not the limit: Gemma often ignored its
-  skills, and GLM-5.3 often ran out of time.
+  On a 39-task subset (chosen from DeepSeek's runs, so DeepSeek's no-skills score is biased low), retrieval was not
+  the limit for the other models: Gemma often ignored its skills, and GLM-5.3 often ran out of time.
 \end{block}
 
-\begin{block}{Whole library in the prompt}
-  Listing all 1,000 skills in the prompt, the agent found the right one within four steps in 3 of 4 runs we read. But the
-  385,000-character list is resent every turn, so runs used five times the tokens, timed out twice as often, and
-  passed 38\% of tasks (vs.\ 45--50\% with a selector). A selector helps even when the library fits in context.
+\begin{block}{Inside the runs (29 trajectories read)}
+  \textbf{Why 21 runs failed}
+  \begin{itemize}
+    \item Stuck in a debugging loop until the time limit (5)
+    \item Read the curated skill but got a key detail wrong (4)
+    \item Misread the task, where no skill would have helped (4)
+    \item Followed the skill exactly, but its default settings were not enough (2)
+    \item The selector did not retrieve the skill that mattered (2)
+    \item Other causes (4)
+  \end{itemize}
+  In the protein-expression task, the spreadsheet skill says to recalculate formulas. The agent never opened it,
+  and the tests found 0 of 100 cells filled. Most sampled runs had a curated skill, so this shows how skills are
+  misused, not how often retrieval fails.
+
+  \textbf{What 8 passing runs did}
+  3 imported the skill's code (3d-scan-calc called \texttt{MeshAnalyzer} and passed in 7 steps), at least 4 checked
+  their output with the task's own tool, and 3 needed no skill. The fastest passes reused the skill's code, so
+  skills seem most useful when they ship runnable tools.
 \end{block}
 
 \begin{alertblock}{Takeaways}
@@ -218,6 +215,7 @@
 
 \end{column}
 \separatorcolumn
+
 \end{columns}
 \end{frame}
 \end{document}
