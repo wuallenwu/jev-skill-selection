@@ -21,7 +21,8 @@ RNG = np.random.default_rng(0)
 B = 10_000
 SELECTORS = ["jev", "embedding", "bm25", "skillret", "full-list"]
 COLOR = dict(zip(SELECTORS, ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]))  # validated, slots 1-5
-LABEL = {"jev": "Jev", "embedding": "Qwen3-Emb", "bm25": "BM25", "skillret": "SKILLRET", "full-list": "Full list"}
+LABEL = {"jev": "Jev", "embedding": "Qwen3-Emb", "bm25": "BM25", "skillret": "SKILLRET", "full-list": "Full list",
+         "degraded-0": "Random 3 (placebo)", "nearmiss": "Near-miss (emb. minus curated)"}
 # label offsets (points) for the crowded 1K cluster in Fig 1
 OFFSET = {("jev", "1k"): (14, 24), ("skillret", "1k"): (16, 6), ("embedding", "1k"): (-70, 20), ("bm25", "1k"): (8, -12),
           ("jev", "35k"): (8, -2), ("skillret", "35k"): (-72, -8), ("embedding", "35k"): (-82, 10), ("bm25", "35k"): (-58, -4)}
@@ -72,6 +73,7 @@ def main(paths):
 
     order = [("none", "-"), ("degraded-25", "1k"), ("degraded-50", "1k"), ("degraded-75", "1k"),
              ("degraded-25", "35k"), ("degraded-50", "35k"), ("degraded-75", "35k")] + \
+            [k for k in (("degraded-0", "1k"), ("nearmiss", "1k")) if k in cells] + \
             [(s, z) for z in ("1k", "35k") for s in SELECTORS if (s, z) in cells] + [("oracle", "-")]
     summary = []
     for key in order:
@@ -165,6 +167,12 @@ def figures(summary, rows):
                     color=INK2, ecolor=INK2, elinewidth=1, capsize=0, zorder=3)
         ax.annotate({"none": "No skills", "oracle": "Oracle"}[key[0]], (r["recall"], r["pass"]), xytext=(8, -4),
                     textcoords="offset points", color=INK, fontsize=9)
+    for key, txt, dy in ((("degraded-0", "1k"), "Random 3", 10), (("nearmiss", "1k"), "Near-miss", -16)):
+        if key in by:  # controls: 3 skills, none curated
+            r = by[key]
+            ax.errorbar(r["recall"], r["pass"], yerr=[[r["pass"] - r["ci_lo"]], [r["ci_hi"] - r["pass"]]], fmt="D", ms=6,
+                        mfc="none", mec=INK2, ecolor=AXIS, elinewidth=1, capsize=0, zorder=3)
+            ax.annotate(txt, (r["recall"], r["pass"]), xytext=(8, dy), textcoords="offset points", color=INK2, fontsize=8)
     for s in SELECTORS:
         for z in ("1k", "35k"):
             if (s, z) not in by:
@@ -184,7 +192,8 @@ def figures(summary, rows):
     ax.legend(frameon=False, fontsize=7, loc="lower right", labelcolor=INK2, ncol=2)
     ax.set_title("Pass rate vs. selection accuracy (DeepSeek V4 Flash, 84 tasks, 95% CI)", color=INK, fontsize=10, loc="left")
     fig.tight_layout()
-    fig.savefig(FIGS / "fig1_accuracy_vs_pass.png", facecolor="#fcfcfb")
+    for ext in ("png", "pdf"):  # pdf = vector, for the poster
+        fig.savefig(FIGS / f"fig1_accuracy_vs_pass.{ext}", facecolor="#fcfcfb")
 
     # Fig 2: pass rate per method at 1K, cost per run labelled (all but full list cost ~the same)
     keys = [("none", "-"), ("full-list", "1k"), ("bm25", "1k"), ("skillret", "1k"), ("embedding", "1k"), ("jev", "1k"), ("oracle", "-")]
@@ -203,7 +212,8 @@ def figures(summary, rows):
     ax.set_xlim(0, 0.85)
     ax.set_title("Pass rate and cost per run (agent + selector)", color=INK, fontsize=10, loc="left")
     fig.tight_layout()
-    fig.savefig(FIGS / "fig2_cost_vs_pass.png", facecolor="#fcfcfb")
+    for ext in ("png", "pdf"):  # pdf = vector, for the poster
+        fig.savefig(FIGS / f"fig2_cost_vs_pass.{ext}", facecolor="#fcfcfb")
 
     # Fig 3: offline recall@3 by domain (cached selections; Jev = mean over its 3 draws)
     tasks = json.loads((ROOT / "data/tasks.json").read_text())
@@ -235,7 +245,8 @@ def figures(summary, rows):
     fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02).outline.set_visible(False)
     ax.set_title("Offline recall@3 by domain (task count in parentheses)", color=INK, fontsize=10, loc="left")
     fig.tight_layout()
-    fig.savefig(FIGS / "fig3_recall_by_domain.png", facecolor="#fcfcfb")
+    for ext in ("png", "pdf"):  # pdf = vector, for the poster
+        fig.savefig(FIGS / f"fig3_recall_by_domain.{ext}", facecolor="#fcfcfb")
     print(f"figures -> {FIGS}")
 
 

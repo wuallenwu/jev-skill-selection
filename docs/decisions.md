@@ -106,3 +106,8 @@ Each entry: decision — reason. Proposed ones are marked **(proposed)** until y
 - Gemma: same 39-task subset and conditions as GLM, 1 run each, 156/156. SAIL ledger ≈ $14. Gemma opens a provided skill in only 38% of runs (DeepSeek 85%, GLM 98%) and usually declares completion after ~8 steps.
 - Gemma Jev − embedding = −0.21 (p = 0.02) even though Jev's recall is higher (0.78 vs 0.74). Gemma opened Jev's picks less often (25% vs 43%), and 2 tasks with identical picks differed in outcome, so single-run noise is large. This is one of 18 paired tests in `results/model_compare.md`, so it does not survive a multiple-comparison correction.
 - GLM-5.3-Flash pilot (5 tasks × none/oracle): oracle 3/5, none 0/5, 7/10 timeouts. It is not a clean middle tier (similar to DeepSeek on oracle, slower), so the full subset was not run.
+
+## Controls A/B: placebo and near-miss (2026-11-29)
+- DeepSeek, 84 tasks × 1 run, 1K library. degraded-0 = 3 random non-curated skills; nearmiss = embedding's top picks with the curated skills removed.
+- Placebo − none = +0.04 [−0.02, +0.11], p = 0.23. Near-miss − none = −0.00, p = 1.0. Embedding − near-miss = +0.21, p < 0.001.
+- The agent opens random skills 1% of the time and near-miss skills 36%. Related-but-wrong skills get read but don't help, so a selector's whole benefit comes from retrieving the curated skill.
