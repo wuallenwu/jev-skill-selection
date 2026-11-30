@@ -1,5 +1,5 @@
 % 11-768 poster. CMU SCS print spec: 48in x 36in landscape, single page, >=0.5in margins, fonts embedded.
-% Build: cd poster && latexmk -pdf poster.tex && pdfinfo poster.pdf | grep "Page size"   (expect 3456 x 2592 pts)
+% Build: cd poster && latexmk -g -pdf poster.tex  (-g: latexmk misses image changes) && pdfinfo poster.pdf | grep "Page size"   (expect 3456 x 2592 pts)
 \documentclass[final]{beamer}
 \usepackage[size=custom,width=121.92,height=91.44,scale=1.6]{beamerposter} % body >= 30pt (spec: 28-32)
 \usepackage[T1]{fontenc}
