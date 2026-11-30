@@ -214,8 +214,10 @@
   \end{tabular}
 
   \raggedright
-  For GLM-5.3 and Gemma the embedding selector matches the oracle. The subset was chosen from DeepSeek's runs,
-  so DeepSeek's numbers here are biased.
+  \textbf{Gemma} rarely opens its skills, so they barely help. \textbf{DeepSeek} opens them in most runs and gains
+  the most. \textbf{GLM-5.3} almost always opens them but often runs out of time, and its embedding selector
+  matches the oracle. With one run per cell on 39 tasks, small gaps are noise. DeepSeek's numbers are biased
+  because the subset came from its runs.
 \end{block}
 
 \begin{block}{Inside the runs}
