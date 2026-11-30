@@ -13,6 +13,23 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage{anyfontsize}
+\usepackage[most]{tcolorbox}
+
+% Body font: Source Sans Pro (wider than Gemini's Lato Light, so text fills the columns)
+\setsansfont{Source Sans Pro}[UprightFont=*-Regular, ItalicFont=*-It, BoldFont=*-Semibold, BoldItalicFont=*-SemiboldIt]
+
+% Blocks with a red border and a red rule under the title (overrides Gemini's borderless blocks)
+\tcbset{posterblock/.style={enhanced, colframe=cmured, boxrule=2.5pt, arc=5pt, titlerule=1.5pt,
+  coltitle=cmured, fonttitle=\usebeamerfont{block title}, halign title=center,
+  left=1.2ex, right=1.2ex, top=0.6ex, bottom=0.8ex, toptitle=0.3ex, bottomtitle=0.2ex}}
+\setbeamertemplate{block begin}{%
+  \begin{tcolorbox}[posterblock, colback=white, colbacktitle=white, title={\insertblocktitle}]%
+  \usebeamerfont{block body}\setlength{\parskip}{0.6ex}}
+\setbeamertemplate{block end}{\end{tcolorbox}\vspace*{1ex}}
+\setbeamertemplate{block alerted begin}{%
+  \begin{tcolorbox}[posterblock, colback=lightorange, colbacktitle=lightorange, title={\insertblocktitle}]%
+  \usebeamerfont{block body}\setlength{\parskip}{0.6ex}}
+\setbeamertemplate{block alerted end}{\end{tcolorbox}\vspace*{1ex}}
 
 % (N+1)*\sepwidth + N*\colwidth = \paperwidth
 \newlength{\sepwidth}
@@ -39,51 +56,50 @@
 \begin{column}{\colwidth}
 
 \begin{block}{Motivation}
-  Agents now load \textbf{skills}, reusable instructions and scripts, from public libraries with 35K+ entries.
-  Only a few fit in context, so a \textbf{selector} has to pick them.
+  Agents can now load \textbf{skills}: files of instructions and scripts for a kind of task, drawn from public
+  libraries with more than 35,000 entries. Only a few fit in the agent's context, so a \textbf{selector} has to
+  choose which ones to give it. Selectors are judged by retrieval accuracy, but what matters is whether the agent
+  completes the task.
 
-  \vspace{0.5ex}
   \textbf{How much of a selector's accuracy turns into task success?}
 \end{block}
 
 \begin{block}{Setup}
   \centering
-  \begin{tikzpicture}[node distance=0.9cm, >={Stealth[length=4mm]},
-      box/.style={draw=black!60,thick,rounded corners=4pt,align=center,minimum height=3.2cm,text width=0.85\linewidth}]
-    \node[box] (t) {\textbf{84 SkillsBench tasks}\\ 8 domains, verifier-graded};
-    \node[box,below=of t] (s) {\textbf{Selector picks 3 skills}\\ from a 1K or 35K library (SkillsMP)};
-    \node[box,below=of s] (a) {\textbf{Agent works in a sandbox}\\ terminus-2 on Modal};
-    \node[box,below=of a] (v) {\textbf{Pass / fail}};
+  \begin{tikzpicture}[node distance=0.45cm, >={Stealth[length=4mm]},
+      box/.style={draw=black!60,thick,rounded corners=4pt,align=center,minimum height=2.2cm,text width=0.85\linewidth}]
+    \node[box] (t) {\textbf{84 SkillsBench tasks}\\ in 8 domains, each graded by automatic tests};
+    \node[box,below=of t] (s) {\textbf{A selector picks 3 skills}\\ from a library of 1,000 or 35,000};
+    \node[box,below=of s] (a) {\textbf{The agent works in a sandbox}\\ terminus-2 harness on Modal};
+    \node[box,below=of a] (v) {\textbf{The tests decide pass or fail}};
     \draw[->,thick] (t)--(s); \draw[->,thick] (s)--(a); \draw[->,thick] (a)--(v);
   \end{tikzpicture}
 
-  \vspace{1ex}
   \raggedright
-  \begin{itemize}
-    \item \textbf{Selectors:} BM25, Qwen3-Embedding, SKILLRET, Jev
-    \item \textbf{Conditions:} no skills; oracle; oracle with skills randomly swapped out; random 3; near-miss; whole library in prompt
-    \item \textbf{Agents:} DeepSeek V4 Flash (main, 3 runs per cell), GLM-5.3, Gemma 4 31B
-  \end{itemize}
+  We compare four selectors (BM25, Qwen3-Embedding, SKILLRET, Jev) against no skills, the task's curated skills
+  (the \textbf{oracle}), the oracle with skills randomly replaced, three random skills, and \textbf{near-miss}
+  skills (the embedding selector's picks minus the curated ones). The main agent is DeepSeek V4 Flash, with
+  3 runs per task and condition.
 \end{block}
 
 \begin{block}{Example: one skill matters most}
-  On the crystallographic Wyckoff-position task (3 curated skills), having its key skill raises the pass
-  rate by \textbf{+0.92} (11/12 runs pass with it, 0/9 without); the next-best skill adds only \textbf{+0.16}.
-  Across 61 multi-skill tasks the best skill adds +0.23 on average, the second +0.10.
+  On the Wyckoff-position task, 11 of 12 runs with the pymatgen skill passed and none of the 9 without it did.
+  Across 61 tasks with several curated skills, the most useful skill adds 0.23 on average and the second 0.10.
+  So a selector that finds the one key skill gets most of the benefit.
 \end{block}
 
-\begin{block}{Why runs fail (21 failed-run trajectories read)}
+\begin{block}{Why runs fail (21 failed runs)}
   \begin{itemize}
-    \item \textbf{Stuck in a debug loop until timeout} (5)
-    \item \textbf{Read the right skill, misapplied a key detail} (4)
-    \item \textbf{Misread the task; no skill would help} (4)
-    \item \textbf{Followed the skill, but its defaults were too weak} (2)
-    \item \textbf{Selector left out the deciding skill} (2)
-    \item Other: ignored the skill, followed a distractor, blocked the test port, wrong format (4)
+    \item Stuck in a debugging loop until the time limit (5)
+    \item Read the curated skill but got a key detail wrong (4)
+    \item Misread the task, where no skill would have helped (4)
+    \item Followed the skill exactly, but its default settings were not enough (2)
+    \item The selector did not retrieve the skill that mattered (2)
+    \item Other causes (4)
   \end{itemize}
-  \vspace{0.5ex}
-  \textit{protein-expression:} the curated skill says ``Recalculate formulas (MANDATORY)''; the agent never opened it
-  $\rightarrow$ ``0/100 cells filled''.
+  In the protein-expression task, the spreadsheet skill says to recalculate formulas. The agent never opened it,
+  and the tests found 0 of 100 cells filled. Most sampled runs had a curated skill, so this shows how skills are
+  misused, not how often retrieval fails.
 \end{block}
 
 \end{column}
@@ -92,47 +108,48 @@
 % ==================== middle ====================
 \begin{column}{\colwidth}
 
-\begin{block}{Selectors close most of the gap to oracle}
+\begin{block}{Selectors close most of the gap to the oracle}
   \centering
-  \includegraphics[width=\linewidth]{figs/fig1_poster.pdf}
+  \includegraphics[width=0.92\linewidth]{figs/fig1_poster.pdf}
 
   \raggedright
-  No skills \textbf{0.29} $\rightarrow$ oracle \textbf{0.54}. All four selectors land at
-  \textbf{0.45--0.51} (64--86\% of the gap) and are statistically tied.
+  The agent passes 29\% of tasks without skills and 54\% with the curated ones. The four selectors pass
+  45--51\%, recovering 64--86\% of that gain, and none is significantly better than another. Better retrieval
+  alone is unlikely to add much more.
 \end{block}
 
 \begin{alertblock}{Non-curated skills do not help}
   \centering
   \begin{tabular}{lcc}
     \toprule
-    \textbf{3 skills given} & \textbf{Pass} & \textbf{vs.\ no skills} \\
+    \textbf{3 skills given} & \textbf{Pass rate} & \textbf{Change vs.\ no skills} \\
     \midrule
-    Random                     & 0.33 & +0.04 (n.s.) \\
-    Near-miss (related, wrong) & 0.29 & \phantom{+}0.00 (n.s.) \\
-    Embedding's picks          & 0.50 & \textbf{+0.21} (\textit{p} < .001) \\
+    Random                     & 0.33 & +0.04 (not significant) \\
+    Near-miss (related, wrong) & 0.29 & \phantom{+}0.00 (not significant) \\
+    Embedding selector         & 0.50 & \textbf{+0.21} (\textit{p} < 0.001) \\
     \bottomrule
   \end{tabular}
 
-  \vspace{1ex}
   \raggedright
-  Agents open near-miss skills in 36\% of runs, and their pass rate does not change.
+  Agents opened near-miss skills in 36\% of runs and still passed no more often than with no skills, so related
+  skills cannot stand in for the curated one.
 \end{alertblock}
 
 \begin{block}{Within-task test}
-  Degraded-oracle runs swap curated skills in at random. Within the same task, getting $\geq$1 curated skill adds
-  \textbf{+0.12} pass (\textit{p} = 0.002 at 1K, 0.006 at 35K; $\sim$75 tasks; paired sign-flip test).
-  Across all runs: none curated 0.34, some 0.42, all \textbf{0.54}.
+  In the degraded-oracle runs, curated skills are swapped in at random. Within the same task, receiving at least
+  one curated skill raised the pass rate by \textbf{12 points} (\textit{p} = 0.002 at 1K, 0.006 at 35K, about
+  75 tasks). Because the assignment is random, the curated skill itself causes the gain.
 \end{block}
 
-
-
-\begin{block}{Passed runs (8 trajectories read)}
+\begin{block}{Passed runs (8 runs)}
   \begin{itemize}
-    \item \textbf{Import the skill's code} (3): e.g.\ 3d-scan-calc calls the skill's \texttt{MeshAnalyzer}, passes in 7 steps, 1.8 min
-    \item \textbf{Check work with the task's own tool} before finishing ($\geq$4)
-    \item \textbf{Need no skill}: solvable with general tools (3)
+    \item 3 imported the skill's code (3d-scan-calc: \texttt{MeshAnalyzer}, 7 steps)
+    \item At least 4 checked their output with the task's own tool
+    \item 3 needed no skill
   \end{itemize}
+  The fastest passes reused the skill's code, so skills seem most useful when they ship runnable tools.
 \end{block}
+
 \end{column}
 \separatorcolumn
 
@@ -143,7 +160,7 @@
   \centering
   \begin{tabular}{lcccc}
     \toprule
-     & \multicolumn{2}{c}{\textbf{Recall@3}} & \multicolumn{2}{c}{\textbf{Pass}} \\
+     & \multicolumn{2}{c}{\textbf{Recall@3}} & \multicolumn{2}{c}{\textbf{Pass rate}} \\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
      & 1K & 35K & 1K & 35K \\
     \midrule
@@ -154,13 +171,15 @@
     \bottomrule
   \end{tabular}
 
-  \vspace{1ex}
   \raggedright
-  Jev ties SKILLRET for the highest recall at 1K and has the highest at 35K. Its pass rate is the same as the other selectors.
-  \textbf{Confidence:} in runs where Jev's top pick scores below 0.5, recall is 0.46 (vs.\ 0.73) and pass is 0.38
-  (vs.\ 0.52). Comparing runs of the same task, the pass difference is +0.02 (\textit{p} = 0.56), so low confidence
-  marks harder tasks.
-  \textbf{Score cutoff} (offline): keeping skills with p $\geq$ 0.05 returns 2.4 skills at 1K, recall 0.72, precision 0.82.
+  Jev ties SKILLRET for the highest recall at 1K and leads at 35K, but passes no more tasks than the others:
+  past this level, extra recall does not turn into success.
+
+  When Jev's top pick scores below 0.5, recall falls to 0.46 and pass rate to 0.38 (from 0.73 and 0.52). Within
+  the same task the gap is only +0.02 (\textit{p} = 0.56), so a low score marks a harder task, not a worse pick.
+
+  Keeping skills scored at least 0.05 instead of a fixed three returns 2.4 skills at 1K with recall 0.72 and
+  precision 0.82 (offline), giving the agent fewer irrelevant skills at almost the same recall.
 \end{block}
 
 \begin{block}{Three agent models}
@@ -169,31 +188,31 @@
     \toprule
      & \textbf{Gemma 4} & \textbf{DeepSeek} & \textbf{GLM-5.3} \\
     \midrule
-    No skills       & 0.08 & 0.16 & 0.28 \\
-    Best selector   & 0.26 & 0.62 & 0.54 \\
-    Opens a skill   & \textbf{38\%} & 85\% & 98\% \\
-    Timed out       & 3\%  & 14\% & \textbf{36\%} \\
+    Pass rate, no skills       & 0.08 & 0.16 & 0.28 \\
+    Pass rate, best selector   & 0.26 & 0.62 & 0.54 \\
+    Opened a provided skill    & \textbf{38\%} & 85\% & 98\% \\
+    Ran out of time            & 3\%  & 14\% & \textbf{36\%} \\
     \bottomrule
   \end{tabular}
 
-  \vspace{1ex}
   \raggedright
-  39-task subset, 1K library, 1 run per cell (DeepSeek: 3). The subset was chosen with DeepSeek's runs, so its
-  no-skills value is biased low. Gemma rarely opens its skills; GLM-5.3 times out on 36\% of runs.
+  39-task subset, one run per cell (DeepSeek: three); the subset was chosen from DeepSeek's results, so its
+  no-skills score is biased low. For the other models retrieval was not the limit: Gemma often ignored its
+  skills, and GLM-5.3 often ran out of time.
 \end{block}
 
 \begin{block}{Whole library in the prompt}
-  With the whole 1K library in the prompt, the agent found the right skill within 4 steps in 3 of the 4 runs we read, but resends
-  the 385K-character list every turn: \textbf{5$\times$} tokens, 2$\times$ timeouts, pass \textbf{0.38} vs.\ 0.50.
+  Listing all 1,000 skills in the prompt, the agent found the right one within four steps in 3 of 4 runs we read. But the
+  385,000-character list is resent every turn, so runs used five times the tokens, timed out twice as often, and
+  passed 38\% of tasks (vs.\ 45--50\% with a selector). A selector helps even when the library fits in context.
 \end{block}
-
 
 \begin{alertblock}{Takeaways}
   \begin{enumerate}
-    \item The four selectors reach 64--86\% of the oracle gain and do not differ from each other.
-    \item Random and near-miss skills give no significant gain.
-    \item Listing the whole 1K library passes fewer tasks (0.38) than retrieving 3 (0.45--0.50).
-    \item With the curated skills (oracle), agents still fail 46\% of tasks.
+    \item The four selectors recover 64--86\% of the oracle's gain and perform about the same.
+    \item The gain comes from retrieving the curated skill. Random or related skills give none.
+    \item Retrieving three skills works better than listing the whole library.
+    \item With the curated skills, agents still fail 46\% of tasks; using skills well is the bigger open problem.
   \end{enumerate}
 \end{alertblock}
 
