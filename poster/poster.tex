@@ -218,22 +218,23 @@
   so DeepSeek's numbers here are biased.
 \end{block}
 
-\begin{block}{Inside the runs (29 trajectories read)}
-  \textbf{Why 21 runs failed}
+\begin{block}{Inside the runs}
+  \textbf{Common failure modes}
   \begin{itemize}
-    \item Stuck in a debugging loop until the time limit (5)
-    \item Read the curated skill but got a key detail wrong (4)
-    \item Misread the task, where no skill would have helped (4)
-    \item Followed the skill exactly, but its default settings were not enough (2)
-    \item The selector did not retrieve the skill that mattered (2)
-    \item Other causes (4)
+    \item Stuck in a debugging loop until the time limit
+    \item Read the curated skill but got a key detail wrong
+    \item Misread the task, where no skill would have helped
+    \item Followed the skill exactly, but its default settings were not enough
+    \item The selector missed the one skill that mattered
   \end{itemize}
-  In protein-expression, the agent never opened the skill saying to recalculate formulas, and 0 of 100 cells were
-  filled. We sampled runs that had a curated skill, so the counts show misuse rather than retrieval failure rates.
+  In one spreadsheet task, the agent never opened the skill saying to recalculate formulas, and 0 of 100 cells
+  were filled.
 
-  \textbf{What 8 passing runs did}
-  Three imported the skill's code, and in 3d-scan-calc this passed in 7 steps. At least four checked their output
-  with the task's own tool, and three needed no skill. Skills seem most useful when they include runnable code.
+  \textbf{What passing runs did}
+  \begin{itemize}
+    \item Imported and ran the skill's code
+    \item Checked their output with the task's own tool
+  \end{itemize}
 \end{block}
 
 \begin{alertblock}{Takeaways}
