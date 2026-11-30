@@ -16,7 +16,14 @@
 \usepackage[most]{tcolorbox}
 
 % Body font: Source Sans Pro (wider than Gemini's Lato Light, so text fills the columns)
-\setsansfont{Source Sans Pro}[UprightFont=*-Regular, ItalicFont=*-It, BoldFont=*-Semibold, BoldItalicFont=*-SemiboldIt]
+% Tries Source Sans Pro (TeX Live <= 2023), then Source Sans 3 (newer TeX Live / Overleaf); else keeps Gemini's Lato.
+% Each italic file is checked separately because the two releases name it differently.
+\newcommand{\trysans}[3]{% family, italic suffix, semibold-italic suffix
+  \IfFontExistsTF{#1-#2.otf}%
+    {\setsansfont{#1}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Semibold, ItalicFont=*-#2, BoldItalicFont=*-#3]}%
+    {\setsansfont{#1}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Semibold]}}
+\IfFontExistsTF{SourceSansPro-Regular.otf}{\trysans{SourceSansPro}{RegularIt}{SemiboldIt}}{%
+  \IfFontExistsTF{SourceSans3-Regular.otf}{\trysans{SourceSans3}{It}{SemiboldIt}}{}}
 
 % Blocks with a red border and a red rule under the title (overrides Gemini's borderless blocks)
 \tcbset{posterblock/.style={enhanced, colframe=cmured, boxrule=2.5pt, arc=5pt, titlerule=1.5pt,
