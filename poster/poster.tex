@@ -1,0 +1,132 @@
+% 11-768 poster. CMU SCS print spec: 48in x 36in landscape, single page, >=0.5in margins, fonts embedded.
+% Build: cd poster && latexmk -pdf poster.tex && pdfinfo poster.pdf | grep "Page size"   (expect 3456 x 2592 pts)
+\documentclass[final]{beamer}
+\usepackage[size=custom,width=121.92,height=91.44,scale=1.7]{beamerposter} % body >= 30pt (spec: 28-32)
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,graphicx,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{ink}{HTML}{1f1f1e}
+\definecolor{ink2}{HTML}{4a4a48}
+\definecolor{accent}{HTML}{2a78d6}
+\definecolor{band}{HTML}{eef3fa}
+\setbeamercolor{block title}{fg=white,bg=accent}
+\setbeamercolor{block body}{fg=ink,bg=band}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{itemize/enumerate body}{size=\large}
+\setbeamerfont{itemize/enumerate subbody}{size=\large}
+\setbeamertemplate{itemize item}{\color{accent}$\bullet$}
+\setbeamerfont{block title}{size=\huge,series=\bfseries}   % section headings ~55pt
+\setbeamertemplate{block begin}{\vskip0.4ex\begin{beamercolorbox}[wd=\linewidth,sep=0.5ex,rounded=false]{block title}\usebeamerfont{block title}\insertblocktitle\end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.8ex]{block body}}
+\setbeamertemplate{block end}{\end{beamercolorbox}\vskip1.2ex}
+\newcommand{\fig}[2][\linewidth]{\includegraphics[width=#1]{../results/figs/#2.pdf}}
+
+\begin{document}
+\begin{frame}[t]
+\vspace*{0.55in}
+% ---------------- title band ----------------
+\begin{columns}[T]
+\begin{column}{0.86\paperwidth}
+  {\fontsize{110}{120}\selectfont\bfseries\color{ink}
+   Better skill selection helps agents only when it finds\\[0.2ex] the one right skill\par}
+  \vspace{1ex}
+  {\LARGE\color{ink2} Allen Wu, Daniel [TODO surname] \quad·\quad Carnegie Mellon University, 11-768 AI Agents\par}
+\end{column}
+\begin{column}{0.08\paperwidth}
+  \fbox{\parbox[c][0.08\paperwidth][c]{0.08\paperwidth}{\centering\Large QR\\repo}} % TODO: real QR code
+\end{column}
+\end{columns}
+\vspace{1.5ex}
+
+% ---------------- three columns ----------------
+\begin{columns}[T,totalwidth=0.94\paperwidth]
+
+% ===== left: problem + setup =====
+\begin{column}{0.27\paperwidth}
+\begin{block}{The question}
+\begin{itemize}
+  \item Agents now load \textbf{skills} (task instructions + scripts) from public libraries of 35K+.
+  \item Only a few fit in context, so a \textbf{selector} must pick them.
+  \item \textbf{How much of a selector's accuracy turns into task success?}
+\end{itemize}
+\end{block}
+
+\begin{block}{Setup}
+\centering
+\begin{tikzpicture}[node distance=1.2cm, every node/.style={draw=accent,very thick,fill=white,align=center,minimum height=4cm,text width=22cm,font=\Large}, >={Stealth[length=8mm]}]
+  \node (t) {SkillsBench task\\{\large 84 tasks, 20+ domains}};
+  \node (s) [below=of t] {Selector picks 3 skills\\{\large from 1K or 35K (SkillsMP)}};
+  \node (a) [below=of s] {Agent in sandbox\\{\large terminus-2 on Modal}};
+  \node (v) [below=of a] {Verifier: pass / fail};
+  \draw[->,very thick,accent] (t)--(s); \draw[->,very thick,accent] (s)--(a); \draw[->,very thick,accent] (a)--(v);
+\end{tikzpicture}
+\vspace{1ex}
+\raggedright
+\begin{itemize}
+  \item \textbf{Selectors:} BM25, Qwen3-Embedding, SKILLRET, Jev
+  \item \textbf{Controls:} no skills, oracle (curated), oracle degraded to 25/50/75\%, random 3, near-miss, full list
+  \item \textbf{Agents:} DeepSeek V4 Flash (3 runs), GLM-5.3, Gemma 4 31B
+\end{itemize}
+\end{block}
+\end{column}
+
+% ===== middle: main result =====
+\begin{column}{0.38\paperwidth}
+\begin{block}{Selectors recover 64--86\% of the gap}
+\centering\fig[0.86\linewidth]{fig1_accuracy_vs_pass}\\[0.5ex]
+\raggedright\large No skills 0.29 $\rightarrow$ oracle 0.54. The four selectors are statistically tied (pairwise $p>0.3$). 95\% bootstrap CIs over tasks.
+\end{block}
+
+\begin{block}{Only the right skill helps}
+\centering\Large
+\begin{tabular}{lcc}
+\toprule
+3 skills given & Pass & $\Delta$ vs none \\
+\midrule
+Random (placebo)            & 0.33 & $+0.04$ \;(n.s.) \\
+Near-miss (related, wrong)  & 0.29 & $\phantom{+}0.00$ \;(n.s.) \\
+Embedding picks             & 0.50 & $\mathbf{+0.21}$ \;($p<.001$) \\
+\bottomrule
+\end{tabular}\\[0.8ex]
+\raggedright\large Near-miss skills get read (36\%) but don't help.
+\end{block}
+\begin{block}{Takeaways}
+\begin{itemize}
+  \item Selector accuracy has diminishing returns.
+  \item Hit the \textbf{one key skill}; related ones don't count.
+  \item Retrieve 3; don't dump the library.
+\end{itemize}
+\end{block}
+\end{column}
+
+% ===== right: models, cost =====
+\begin{column}{0.27\paperwidth}
+\begin{block}{Agent strength changes the bottleneck}
+\centering\Large
+\begin{tabular}{lccc}
+\toprule
+ & Gemma & DeepSeek & GLM \\
+\midrule
+No skills      & 0.08 & 0.16 & 0.28 \\
+Oracle         & 0.21 & 0.76 & 0.51 \\
+Best selector  & 0.26 & 0.62 & 0.54 \\
+Opens a skill  & 38\% & 85\% & 98\% \\
+Timed out      & 3\%  & 14\% & 36\% \\
+\bottomrule
+\end{tabular}\\[0.5ex]
+\raggedright\large 39-task subset, 1K library.\\
+\large Weak agents ignore their skills; strong agents are limited by time, not retrieval.
+\end{block}
+
+\begin{block}{Listing everything backfires}
+\centering\fig[0.9\linewidth]{fig2_cost_vs_pass}\\[0.3ex]
+\raggedright\large Full list in the prompt: 5$\times$ tokens, 2$\times$ timeouts, pass 0.38.
+\end{block}
+
+\end{column}
+
+\end{columns}
+\end{frame}
+\end{document}
