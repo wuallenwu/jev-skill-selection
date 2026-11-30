@@ -5,7 +5,7 @@
 
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[size=custom,width=121.92,height=91.44,scale=1.4]{beamerposter}
+\usepackage[size=custom,width=121.92,height=91.44,scale=1.3]{beamerposter}
 \usetheme{gemini}
 \usecolortheme{cmu}
 \usepackage{graphicx}
@@ -61,9 +61,8 @@
   \raggedright
   \begin{itemize}
     \item \textbf{Selectors:} BM25, Qwen3-Embedding, SKILLRET, Jev
-    \item \textbf{Conditions:} no skills; oracle (curated skills); oracle with skills randomly swapped out; random 3; near-miss; whole library in the prompt
+    \item \textbf{Conditions:} no skills; oracle; oracle with skills randomly swapped out; random 3; near-miss; whole library in prompt
     \item \textbf{Agents:} DeepSeek V4 Flash (main, 3 runs per cell), GLM-5.3, Gemma 4 31B
-    \item \textbf{Stats:} per-task means, 95\% bootstrap CIs, paired permutation tests
   \end{itemize}
 \end{block}
 
@@ -71,6 +70,19 @@
   On the crystallographic Wyckoff-position task (3 curated skills), having its key skill raises the pass
   rate by \textbf{+0.92}; the next-best skill adds only \textbf{+0.16}.
   Across 61 multi-skill tasks the best skill adds +0.23 on average, the second +0.10.
+\end{block}
+
+\begin{block}{Why runs fail (21 failed runs, read by hand)}
+  \begin{itemize}
+    \item \textbf{Read the right skill, skipped the detail the test checks} (6)
+    \item \textbf{Stuck in a debug loop until timeout} (5)
+    \item \textbf{Selector left out the skill with the deciding detail} (4)
+    \item \textbf{Misread the task; no skill would help} (4)
+    \item \textbf{Followed the skill, but its defaults were too weak} (2)
+  \end{itemize}
+  \vspace{0.5ex}
+  \textit{protein-expression:} the curated skill says ``Recalculate formulas (MANDATORY)''; the agent never opened it
+  $\rightarrow$ ``0/100 cells filled''.
 \end{block}
 
 \end{column}
@@ -105,18 +117,12 @@
   Agents open near-miss skills 36\% of the time but gain nothing: the benefit comes from the curated skill itself.
 \end{alertblock}
 
-\begin{block}{Pass rate rises with curated skills retrieved}
-  \centering
-  \begin{tabular}{lcc}
-    \toprule
-    \textbf{Curated skills among the 3} & \textbf{Runs} & \textbf{Pass} \\
-    \midrule
-    None & 678  & 0.34 \\
-    Some & 1,509 & 0.42 \\
-    All  & 1,425 & \textbf{0.54} \\
-    \bottomrule
-  \end{tabular}
+\begin{block}{Randomized check: the curated skill causes the gain}
+  Degraded-oracle runs swap curated skills in at random. Within the same task, getting $\geq$1 curated skill adds
+  \textbf{+0.12} pass (\textit{p} = 0.002 at 1K, 0.006 at 35K; $\sim$75 tasks; paired sign-flip tests, 95\% bootstrap CIs throughout).
+  Across all runs: none curated 0.34, some 0.42, all \textbf{0.54}.
 \end{block}
+
 
 \end{column}
 \separatorcolumn
@@ -144,6 +150,8 @@
   Jev retrieves the most curated skills, yet passes no more tasks.
   \textbf{It also knows when it's unsure:} when its top-pick confidence is below 0.5, recall falls to 0.46 and
   pass to 0.38 (vs.\ 0.52, \textit{p} = 0.01), a usable signal to retrieve more.
+  \textbf{With a score cutoff} (keep p $\geq$ 0.05) Jev hands over 2.4 skills on average at 1K with recall 0.72 and
+  precision 0.82 (offline).
 \end{block}
 
 \begin{block}{Agent strength changes the bottleneck}
@@ -165,8 +173,16 @@
 \end{block}
 
 \begin{block}{Listing everything backfires}
-  Putting the whole 1K library in the prompt costs \textbf{5$\times$} the tokens, doubles timeouts,
-  and passes \textbf{0.38} vs.\ 0.50 for a selector.
+  With the whole 1K library in the prompt, the agent still finds the right skill within 4 steps, but resends
+  the 385K-character list every turn: \textbf{5$\times$} tokens, 2$\times$ timeouts, pass \textbf{0.38} vs.\ 0.50.
+\end{block}
+
+\begin{block}{What successful runs do (8 passed runs)}
+  \begin{itemize}
+    \item \textbf{Import the skill's code} (3): e.g.\ 3d-scan-calc calls the skill's \texttt{MeshAnalyzer}, passes in 7 steps, 1.8 min
+    \item \textbf{Check work with the task's own tool} before finishing ($\geq$4)
+    \item \textbf{Need no skill}: solvable with general tools (3)
+  \end{itemize}
 \end{block}
 
 \begin{alertblock}{Takeaways}
