@@ -120,6 +120,17 @@ def jev_conf():
     for lo, hi in ((0, 0.5), (0.5, 0.8), (0.8, 0.95), (0.95, 1.01)):
         b = [x for x in pts if lo <= x[0] < hi]
         out.append(f"| [{lo:.2f}, {min(hi, 1):.2f}) | {len(b)} | {mean([x[1] for x in b]):.2f} | {mean([x[2] for x in b]):.2f} |")
+    # within-task check: does confidence predict pass for the same task, or just flag hard tasks?
+    by = collections.defaultdict(lambda: collections.defaultdict(list))
+    for r in ROWS:
+        if r["condition"] == "jev":
+            p = top[(r["task_id"], r["library_size"])].get(r["run_idx"])
+            if p is not None:
+                by[r["task_id"]][p < 0.5].append(r["passed"])
+    d = [mean(v[False]) - mean(v[True]) for v in by.values() if v[True] and v[False]]
+    o, pv = sign_flip(d)
+    out.append(f"\nWithin the same task (tasks with both low- and high-confidence runs): high − low pass = {o:+.2f}, "
+               f"{len(d)} tasks, p = {pv:.3f}. So low confidence flags hard tasks, not bad picks within a task.")
     out.append("")
 
 

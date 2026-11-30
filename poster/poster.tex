@@ -50,7 +50,7 @@
   \centering
   \begin{tikzpicture}[node distance=0.9cm, >={Stealth[length=4mm]},
       box/.style={draw=black!60,thick,rounded corners=4pt,align=center,minimum height=3.2cm,text width=0.85\linewidth}]
-    \node[box] (t) {\textbf{84 SkillsBench tasks}\\ 20+ domains, verifier-graded};
+    \node[box] (t) {\textbf{84 SkillsBench tasks}\\ 8 domains, verifier-graded};
     \node[box,below=of t] (s) {\textbf{Selector picks 3 skills}\\ from a 1K or 35K library (SkillsMP)};
     \node[box,below=of s] (a) {\textbf{Agent works in a sandbox}\\ terminus-2 on Modal};
     \node[box,below=of a] (v) {\textbf{Pass / fail}};
@@ -68,11 +68,11 @@
 
 \begin{block}{Example: one skill carries the task}
   On the crystallographic Wyckoff-position task (3 curated skills), having its key skill raises the pass
-  rate by \textbf{+0.92}; the next-best skill adds only \textbf{+0.16}.
+  rate by \textbf{+0.92} (11/12 runs pass with it, 0/9 without); the next-best skill adds only \textbf{+0.16}.
   Across 61 multi-skill tasks the best skill adds +0.23 on average, the second +0.10.
 \end{block}
 
-\begin{block}{Why runs fail (21 failed runs, read by hand)}
+\begin{block}{Why runs fail (21 failed-run trajectories read)}
   \begin{itemize}
     \item \textbf{Stuck in a debug loop until timeout} (5)
     \item \textbf{Read the right skill, misapplied a key detail} (4)
@@ -120,7 +120,7 @@
 
 \begin{block}{Randomized check: the curated skill causes the gain}
   Degraded-oracle runs swap curated skills in at random. Within the same task, getting $\geq$1 curated skill adds
-  \textbf{+0.12} pass (\textit{p} = 0.002 at 1K, 0.006 at 35K; $\sim$75 tasks; paired sign-flip tests, 95\% bootstrap CIs throughout).
+  \textbf{+0.12} pass (\textit{p} = 0.002 at 1K, 0.006 at 35K; $\sim$75 tasks; paired sign-flip test).
   Across all runs: none curated 0.34, some 0.42, all \textbf{0.54}.
 \end{block}
 
@@ -142,20 +142,20 @@
     BM25          & 0.67 & 0.51 & 0.45 & 0.46 \\
     Qwen3-Emb     & 0.73 & 0.56 & 0.50 & 0.51 \\
     SKILLRET      & 0.75 & 0.56 & 0.50 & 0.48 \\
-    \textbf{Jev}  & \textbf{0.75} & \textbf{0.60} & 0.50 & 0.48 \\
+    \textbf{Jev}  & 0.75 & \textbf{0.60} & 0.50 & 0.48 \\
     \bottomrule
   \end{tabular}
 
   \vspace{1ex}
   \raggedright
-  Jev retrieves the most curated skills, yet passes no more tasks.
-  \textbf{It also knows when it's unsure:} when its top-pick confidence is below 0.5, recall falls to 0.46 and
-  pass to 0.38 (vs.\ 0.52, \textit{p} = 0.01), a usable signal to retrieve more.
+  Jev ties for best recall at 1K and leads at 35K, yet passes no more tasks.
+  \textbf{Low confidence flags hard tasks:} runs where Jev's top pick scores below 0.5 have recall 0.46 (vs.\ 0.73)
+  and pass 0.38 (vs.\ 0.52). Within the same task the pass gap disappears, so it marks hard tasks, not bad picks.
   \textbf{With a score cutoff} (keep p $\geq$ 0.05) Jev hands over 2.4 skills on average at 1K with recall 0.72 and
   precision 0.82 (offline).
 \end{block}
 
-\begin{block}{Agent strength changes the bottleneck}
+\begin{block}{Different agents, different bottlenecks}
   \centering
   \begin{tabular}{lccc}
     \toprule
@@ -170,11 +170,12 @@
 
   \vspace{1ex}
   \raggedright
-  39-task subset, 1K library. Weak agents ignore their skills; strong agents run out of time.
+  39-task subset, 1K library, 1 run per cell (DeepSeek: 3). The subset was chosen with DeepSeek's runs, so its
+  no-skills value is biased low. Gemma rarely opens its skills; GLM-5.3 times out on 36\% of runs.
 \end{block}
 
 \begin{block}{Listing everything backfires}
-  With the whole 1K library in the prompt, the agent still finds the right skill within 4 steps, but resends
+  With the whole 1K library in the prompt, the agent found the right skill within 4 steps in 3 of the 4 runs we read, but resends
   the 385K-character list every turn: \textbf{5$\times$} tokens, 2$\times$ timeouts, pass \textbf{0.38} vs.\ 0.50.
 \end{block}
 

@@ -56,6 +56,8 @@ Similarity = best Jaccard overlap between a non-curated pick's name+description 
 | [0.80, 0.95) | 90 | 0.87 | 0.52 |
 | [0.95, 1.00) | 147 | 0.98 | 0.53 |
 
+Within the same task (tasks with both low- and high-confidence runs): high − low pass = +0.02, 24 tasks, p = 0.562. So low confidence flags hard tasks, not bad picks within a task.
+
 ## 5. Full list in the prompt: what goes wrong?
 
 | | Full list 1K | Embedding 1K |
