@@ -155,8 +155,70 @@ def noise():
     out.append("")
 
 
+def sign_flip(d, n=10000, seed=0):
+    import random
+    rng, obs = random.Random(seed), mean(d)
+    return obs, sum(abs(mean([x * rng.choice((1, -1)) for x in d])) >= abs(obs) for _ in range(n)) / n
+
+
+def within_task():
+    out.append("## 7. Within-task effect of getting a curated skill\n")
+    out.append("Degraded runs swap curated skills in at random, so comparing runs of the *same task* with vs without a curated "
+               "skill is a randomized test. Jev's 3 draws differ per run too (not randomized). Sign-flip test over tasks.\n")
+    for z in ("1k", "35k"):
+        for name, keep, key in (("degraded", lambda r: r["condition"].startswith("degraded"), lambda r: r["recall_selected"] > 0),
+                                ("jev draws", lambda r: r["condition"] == "jev", None)):
+            by = collections.defaultdict(list)
+            for r in ROWS:
+                if keep(r) and r["library_size"] == z:
+                    by[r["task_id"]].append((r["recall_selected"], r["passed"]))
+            d = []
+            for v in by.values():
+                if len({x for x, _ in v}) < 2:
+                    continue
+                if key:  # >=1 curated vs none
+                    a, b = [p for x, p in v if x > 0], [p for x, p in v if x == 0]
+                    if a and b:
+                        d.append(mean(a) - mean(b))
+                else:   # highest-recall draw(s) vs the rest
+                    hi = max(x for x, _ in v)
+                    d.append(mean([p for x, p in v if x == hi]) - mean([p for x, p in v if x < hi]))
+            o, p = sign_flip(d)
+            out.append(f"- {z}, {name}: {o:+.2f} pass, {len(d)} tasks, p = {p:.3f}")
+    out.append("")
+
+
+def jev_cutoff():
+    out.append("## 8. Jev with a score cutoff instead of top-3 (offline, rerank probabilities)\n")
+    cur = {t: {TEXT[s]["name"].strip()[:64] for s in TASKS[t]["qrels"] if s in TEXT} for t in TASKS}
+    rows = collections.defaultdict(list)
+    for l in open(ROOT / "results/raw/jev_requests.jsonl"):
+        x = json.loads(l)
+        if x.get("stage") != "rerank":
+            continue
+        probs, cn = x["response"]["answers"]["which"]["probabilities"], cur.get(x["task"], set())
+        for th in (0.01, 0.05, 0.1, 0.2):
+            S = [k.split(" (")[0] for k, v in probs.items() if v >= th]  # shortcut: matches by skill name, ignores dup-name suffixes
+            h = len(set(S) & cn)
+            rows[(x["size"], th)].append((len(S), h / max(1, len(cn)), h / len(S) if S else float("nan")))
+    out.append("| Library | Keep p >= | Skills kept | Recall | Precision |\n|---|---|---|---|---|")
+    for (z, th), v in sorted(rows.items()):
+        out.append(f"| {z} | {th} | {mean([a for a, _, _ in v]):.1f} | {mean([b for _, b, _ in v]):.2f} | "
+                   f"{mean([c for *_, c in v if c == c]):.2f} |")
+    out.append("\nFixed top-3 recall for comparison: 0.75 (1K), 0.60 (35K). 35K candidates = embedding top-100 (ceiling 0.87).\n")
+
+
+def opened_vs_pass():
+    out.append("## 9. Given a curated skill: does opening it predict a pass?\n")
+    sel = [r for r in ROWS if r["condition"] in ("jev", "embedding", "bm25", "skillret") and (r.get("recall_selected") or 0) > 0]
+    op = [r["passed"] for r in sel if (r.get("recall_opened") or 0) > 0]
+    no = [r["passed"] for r in sel if not (r.get("recall_opened") or 0) > 0]
+    out.append(f"Opened a curated skill: pass {mean(op):.2f} (n = {len(op)}); did not (per logger): {mean(no):.2f} (n = {len(no)}). "
+               "See results/failure_analysis.md for whether the logger misses reads.\n")
+
+
 if __name__ == "__main__":
-    for f in (effort, key_skill, near_miss, jev_conf, full_list, noise):
+    for f in (effort, key_skill, near_miss, jev_conf, full_list, noise, within_task, jev_cutoff, opened_vs_pass):
         f()
     (ROOT / "results/insights.md").write_text("# Follow-up analyses (DeepSeek V4 Flash grid)\n\n" + "\n".join(out))
     print("\n".join(out))

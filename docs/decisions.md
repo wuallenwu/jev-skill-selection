@@ -111,3 +111,7 @@ Each entry: decision — reason. Proposed ones are marked **(proposed)** until y
 - DeepSeek, 84 tasks × 1 run, 1K library. degraded-0 = 3 random non-curated skills; nearmiss = embedding's top picks with the curated skills removed.
 - Placebo − none = +0.04 [−0.02, +0.11], p = 0.23. Near-miss − none = −0.00, p = 1.0. Embedding − near-miss = +0.21, p < 0.001.
 - The agent opens random skills 1% of the time and near-miss skills 36%. Related-but-wrong skills get read but don't help, so a selector's whole benefit comes from retrieving the curated skill.
+
+## Deviation from the Project Hours plan: Jev's 35K shortlist (noted 2026-11-29)
+- The Nov 5 slides said Jev would score the top 1,000 at 35K. We gave it the **embedding top-100** instead: one Choice holds ≤255 options, and 100 fits in a single request with descriptions under the 32k-token limit (recon §4). Jev's 35K recall is therefore capped at embedding recall@100 = 0.87. State this in the report's Method and Limitations.
+- The score-cutoff variant from the slides was evaluated **offline only** (insights §8): a p ≥ 0.05 cutoff keeps 2.4 skills at 1K with recall 0.72 and precision 0.82. No agent runs.

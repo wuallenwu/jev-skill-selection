@@ -93,3 +93,31 @@ Within-task outcome variance: embedding/BM25/SKILLRET give the same picks every 
 | oracle | - | 30% | 0.066 |
 | skillret | 1k | 40% | 0.090 |
 | skillret | 35k | 29% | 0.063 |
+
+## 7. Within-task effect of getting a curated skill
+
+Degraded runs swap curated skills in at random, so comparing runs of the *same task* with vs without a curated skill is a randomized test. Jev's 3 draws differ per run too (not randomized). Sign-flip test over tasks.
+
+- 1k, degraded: +0.12 pass, 79 tasks, p = 0.002
+- 1k, jev draws: +0.13 pass, 15 tasks, p = 0.397
+- 35k, degraded: +0.12 pass, 73 tasks, p = 0.006
+- 35k, jev draws: +0.10 pass, 15 tasks, p = 0.561
+
+## 8. Jev with a score cutoff instead of top-3 (offline, rerank probabilities)
+
+| Library | Keep p >= | Skills kept | Recall | Precision |
+|---|---|---|---|---|
+| 1k | 0.01 | 4.5 | 0.87 | 0.63 |
+| 1k | 0.05 | 2.4 | 0.72 | 0.82 |
+| 1k | 0.1 | 1.8 | 0.66 | 0.88 |
+| 1k | 0.2 | 1.3 | 0.57 | 0.91 |
+| 35k | 0.01 | 6.3 | 0.75 | 0.47 |
+| 35k | 0.05 | 2.9 | 0.63 | 0.66 |
+| 35k | 0.1 | 1.9 | 0.55 | 0.73 |
+| 35k | 0.2 | 1.3 | 0.47 | 0.79 |
+
+Fixed top-3 recall for comparison: 0.75 (1K), 0.60 (35K). 35K candidates = embedding top-100 (ceiling 0.87).
+
+## 9. Given a curated skill: does opening it predict a pass?
+
+Opened a curated skill: pass 0.50 (n = 1508); did not (per logger): 0.55 (n = 211). See results/failure_analysis.md for whether the logger misses reads.
