@@ -22,7 +22,7 @@
 \setlength{\tabcolsep}{0.7em}
 \newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
 
-\title{Skill selectors help agents only by finding the right skill}
+\title{Skill selectors help agents when they retrieve the curated skill}
 \author{Allen Wu \and Daniel Guo}
 \institute[CMU]{Carnegie Mellon University}
 
@@ -66,7 +66,7 @@
   \end{itemize}
 \end{block}
 
-\begin{block}{Example: one skill carries the task}
+\begin{block}{Example: one skill matters most}
   On the crystallographic Wyckoff-position task (3 curated skills), having its key skill raises the pass
   rate by \textbf{+0.92} (11/12 runs pass with it, 0/9 without); the next-best skill adds only \textbf{+0.16}.
   Across 61 multi-skill tasks the best skill adds +0.23 on average, the second +0.10.
@@ -101,7 +101,7 @@
   \textbf{0.45--0.51} (64--86\% of the gap) and are statistically tied.
 \end{block}
 
-\begin{alertblock}{Wrong skills do nothing, even related ones}
+\begin{alertblock}{Non-curated skills do not help}
   \centering
   \begin{tabular}{lcc}
     \toprule
@@ -115,23 +115,31 @@
 
   \vspace{1ex}
   \raggedright
-  Agents open near-miss skills 36\% of the time but gain nothing: the benefit comes from the curated skill itself.
+  Agents open near-miss skills in 36\% of runs, and their pass rate does not change.
 \end{alertblock}
 
-\begin{block}{Randomized check: the curated skill causes the gain}
+\begin{block}{Within-task test}
   Degraded-oracle runs swap curated skills in at random. Within the same task, getting $\geq$1 curated skill adds
   \textbf{+0.12} pass (\textit{p} = 0.002 at 1K, 0.006 at 35K; $\sim$75 tasks; paired sign-flip test).
   Across all runs: none curated 0.34, some 0.42, all \textbf{0.54}.
 \end{block}
 
 
+
+\begin{block}{Passed runs (8 trajectories read)}
+  \begin{itemize}
+    \item \textbf{Import the skill's code} (3): e.g.\ 3d-scan-calc calls the skill's \texttt{MeshAnalyzer}, passes in 7 steps, 1.8 min
+    \item \textbf{Check work with the task's own tool} before finishing ($\geq$4)
+    \item \textbf{Need no skill}: solvable with general tools (3)
+  \end{itemize}
+\end{block}
 \end{column}
 \separatorcolumn
 
 % ==================== right ====================
 \begin{column}{\colwidth}
 
-\begin{block}{Jev: best recall, same success}
+\begin{block}{Jev}
   \centering
   \begin{tabular}{lcccc}
     \toprule
@@ -148,14 +156,14 @@
 
   \vspace{1ex}
   \raggedright
-  Jev ties for best recall at 1K and leads at 35K, yet passes no more tasks.
-  \textbf{Low confidence flags hard tasks:} runs where Jev's top pick scores below 0.5 have recall 0.46 (vs.\ 0.73)
-  and pass 0.38 (vs.\ 0.52). Within the same task the pass gap disappears, so it marks hard tasks, not bad picks.
-  \textbf{With a score cutoff} (keep p $\geq$ 0.05) Jev hands over 2.4 skills on average at 1K with recall 0.72 and
-  precision 0.82 (offline).
+  Jev ties SKILLRET for the highest recall at 1K and has the highest at 35K. Its pass rate is the same as the other selectors.
+  \textbf{Confidence:} in runs where Jev's top pick scores below 0.5, recall is 0.46 (vs.\ 0.73) and pass is 0.38
+  (vs.\ 0.52). Comparing runs of the same task, the pass difference is +0.02 (\textit{p} = 0.56), so low confidence
+  marks harder tasks.
+  \textbf{Score cutoff} (offline): keeping skills with p $\geq$ 0.05 returns 2.4 skills at 1K, recall 0.72, precision 0.82.
 \end{block}
 
-\begin{block}{Different agents, different bottlenecks}
+\begin{block}{Three agent models}
   \centering
   \begin{tabular}{lccc}
     \toprule
@@ -174,25 +182,18 @@
   no-skills value is biased low. Gemma rarely opens its skills; GLM-5.3 times out on 36\% of runs.
 \end{block}
 
-\begin{block}{Listing everything backfires}
+\begin{block}{Whole library in the prompt}
   With the whole 1K library in the prompt, the agent found the right skill within 4 steps in 3 of the 4 runs we read, but resends
   the 385K-character list every turn: \textbf{5$\times$} tokens, 2$\times$ timeouts, pass \textbf{0.38} vs.\ 0.50.
 \end{block}
 
-\begin{block}{What successful runs do (8 passed runs)}
-  \begin{itemize}
-    \item \textbf{Import the skill's code} (3): e.g.\ 3d-scan-calc calls the skill's \texttt{MeshAnalyzer}, passes in 7 steps, 1.8 min
-    \item \textbf{Check work with the task's own tool} before finishing ($\geq$4)
-    \item \textbf{Need no skill}: solvable with general tools (3)
-  \end{itemize}
-\end{block}
 
 \begin{alertblock}{Takeaways}
   \begin{enumerate}
-    \item Past modest accuracy, a better selector buys little.
-    \item Only the curated skill helps; related skills don't substitute.
-    \item Retrieve a few skills; don't list the library.
-    \item The next gains are in skill \emph{use}: even with the right skills (oracle), agents fail 46\% of tasks.
+    \item The four selectors reach 64--86\% of the oracle gain and do not differ from each other.
+    \item Random and near-miss skills give no significant gain.
+    \item Listing the whole 1K library passes fewer tasks (0.38) than retrieving 3 (0.45--0.50).
+    \item With the curated skills (oracle), agents still fail 46\% of tasks.
   \end{enumerate}
 \end{alertblock}
 
