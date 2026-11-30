@@ -195,6 +195,36 @@ def figures(summary, rows):
     for ext in ("png", "pdf"):  # pdf = vector, for the poster
         fig.savefig(FIGS / f"fig1_accuracy_vs_pass.{ext}", facecolor="#fcfcfb")
 
+    # Poster Fig 1: same data, sized so text prints at ~30pt+ when placed ~17in wide; legend instead of point labels
+    fig, ax = plt.subplots(figsize=(6, 4.3), dpi=200)
+    for z, ls in (("1k", "-"), ("35k", "--")):
+        pts = [by[("none", "-")]] + [by[(f"degraded-{p}", z)] for p in (25, 50, 75)] + [by[("oracle", "-")]]
+        ax.plot([p["recall"] for p in pts], [p["pass"] for p in pts], ls, color=MUTED, linewidth=2.5, zorder=1,
+                label=f"Random subset of oracle ({z.upper()})")
+    anchors = {("none", "-"): "No skills", ("oracle", "-"): "Oracle", ("degraded-0", "1k"): "Random 3", ("nearmiss", "1k"): "Near-miss"}
+    for key, txt in anchors.items():
+        if key in by:
+            r = by[key]
+            ax.plot(r["recall"], r["pass"], "s" if key[1] == "-" else "D", ms=9, color=INK2, mfc=INK2 if key[1] == "-" else "none", zorder=3)
+            ax.annotate(txt, (r["recall"], r["pass"]), xytext=(-62 if key[0] == "oracle" else 9, {"nearmiss": -15, "degraded-0": 6}.get(key[0], -5)),
+                        textcoords="offset points", color=INK, fontsize=12)
+    for s in SELECTORS:
+        for z in ("1k", "35k"):
+            if (s, z) in by:
+                r = by[(s, z)]
+                ax.plot(r["recall"], r["pass"], marker[z], ms=11, color=COLOR[s], mec="#fcfcfb", mew=1.5, zorder=5 if s == "jev" else 4)
+        ax.plot([], [], "s", ms=10, color=COLOR[s], label=LABEL[s])
+    ax.plot([], [], "o", ms=10, color=INK2, label="1K library")
+    ax.plot([], [], "^", ms=10, color=INK2, label="35K library")
+    style(ax, "Selection accuracy (share of curated skills retrieved)", "Task pass rate")
+    ax.xaxis.label.set_size(13); ax.yaxis.label.set_size(13); ax.tick_params(labelsize=12)
+    ax.set_xlim(-0.04, 1.06)
+    ax.legend(frameon=False, fontsize=10.5, loc="upper left", labelcolor=INK2, ncol=2, handletextpad=0.3, columnspacing=0.8)
+    ax.set_ylim(0.2, 0.72)
+    fig.tight_layout()
+    fig.savefig(FIGS / "fig1_poster.pdf", facecolor="#fcfcfb")
+    fig.savefig(FIGS / "fig1_poster.png", facecolor="#fcfcfb")
+
     # Fig 2: pass rate per method at 1K, cost per run labelled (all but full list cost ~the same)
     keys = [("none", "-"), ("full-list", "1k"), ("bm25", "1k"), ("skillret", "1k"), ("embedding", "1k"), ("jev", "1k"), ("oracle", "-")]
     keys = [k for k in keys if k in by]

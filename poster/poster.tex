@@ -1,7 +1,7 @@
 % 11-768 poster. CMU SCS print spec: 48in x 36in landscape, single page, >=0.5in margins, fonts embedded.
 % Build: cd poster && latexmk -g -pdf poster.tex  (-g: latexmk misses image changes) && pdfinfo poster.pdf | grep "Page size"   (expect 3456 x 2592 pts)
 \documentclass[final]{beamer}
-\usepackage[size=custom,width=121.92,height=91.44,scale=1.6]{beamerposter} % body >= 30pt (spec: 28-32)
+\usepackage[size=custom,width=121.92,height=91.44,scale=1.5]{beamerposter} % body >= 30pt (spec: 28-32)
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{newunicodechar}\newunicodechar{→}{\ensuremath{\rightarrow}}\newunicodechar{±}{\ensuremath{\pm}}
@@ -24,7 +24,7 @@
 \setbeamertemplate{block begin}{\vskip0.4ex\begin{beamercolorbox}[wd=\linewidth,sep=0.5ex]{block title}\usebeamerfont{block title}\insertblocktitle\end{beamercolorbox}%
   \begin{beamercolorbox}[wd=\linewidth,sep=1ex]{block body}\Large}
 \setbeamertemplate{block end}{\end{beamercolorbox}\vskip1.5ex}
-\newcommand{\fig}[2][\linewidth]{\includegraphics[width=#1]{../results/figs/#2.pdf}}
+\newcommand{\fig}[2][\linewidth]{\includegraphics[width=#1]{figs/#2.pdf}}
 \newcommand{\bignum}[1]{{\fontsize{90}{96}\selectfont\bfseries\color{accent}#1}}
 
 \begin{document}
@@ -34,15 +34,14 @@
 \begin{column}{0.78\paperwidth}
   {\fontsize{110}{120}\selectfont\bfseries Skill selectors help agents only by finding the right skill\par}
   \vspace{0.8ex}
-  {\LARGE\color{ink2} Allen Wu, Daniel [TODO surname] \quad·\quad Carnegie Mellon University\par}
+  {\LARGE\color{ink2} Allen Wu, Daniel Guo \quad·\quad Carnegie Mellon University\par}
 \end{column}
 \begin{column}{0.14\paperwidth}
   % Official CMU wordmark: download from brand.cmu.edu (Wordmark Horizontal), save as poster/cmu-wordmark.pdf or .png.
   % Brand rules: use the file as-is, horizontal >= 2in wide, clear space >= 1 M-width.
   \IfFileExists{cmu-wordmark.pdf}{\includegraphics[width=\linewidth]{cmu-wordmark.pdf}}{%
   \IfFileExists{cmu-wordmark.png}{\includegraphics[width=\linewidth]{cmu-wordmark.png}}{%
-  \fbox{\parbox[c][0.05\paperwidth][c]{\linewidth}{\centering\Large CMU logo}}}}\\[1ex]
-  \fbox{\parbox[c][0.06\paperwidth][c]{\linewidth}{\centering\Large QR}} % TODO: real QR code
+  \fbox{\parbox[c][0.05\paperwidth][c]{\linewidth}{\centering\Large CMU logo}}}}
 \end{column}
 \end{columns}
 \vspace{2ex}
@@ -66,12 +65,21 @@ Agents pull skills from libraries of 35K+, but only a few fit in context.\\[0.5e
 \end{tikzpicture}\\[1ex]
 \raggedright Selectors: BM25, embedding, SKILLRET, \textbf{Jev}
 \end{block}
+\begin{block}{Conditions}
+\begin{itemize}
+  \item No skills, oracle, degraded oracle
+  \item Random 3, near-miss
+  \item Whole library in the prompt
+\end{itemize}
+Agents: DeepSeek V4 Flash (3 runs), GLM-5.3, Gemma 4 31B
+\end{block}
 \end{column}
 
 % ===== middle: main result =====
 \begin{column}{0.40\paperwidth}
 \begin{block}{Selectors close most of the gap to oracle}
-\centering\fig{fig1_accuracy_vs_pass}
+\centering\fig{fig1_poster}\\[0.3ex]
+\raggedright No skills \textbf{0.29} → oracle \textbf{0.54}; all four selectors \textbf{0.45–0.51}, statistically tied.
 \end{block}
 \begin{block}{Wrong skills do nothing, even related ones}
 \centering
@@ -83,7 +91,8 @@ Random            & +0.04 (n.s.) \\
 Related but wrong & \phantom{+}0.00 (n.s.) \\
 Selector's picks  & \textbf{+0.21} \\
 \bottomrule
-\end{tabular}
+\end{tabular}\\[0.5ex]
+\raggedright Agents read related skills (36\%) but gain nothing.
 \end{block}
 \end{column}
 
@@ -91,19 +100,29 @@ Selector's picks  & \textbf{+0.21} \\
 \begin{column}{0.25\paperwidth}
 \begin{block}{Jev: best recall, same success}
 \centering
-\bignum{0.60} \;{\Large vs 0.56 recall at 35K}\\[1ex]
-\bignum{±0} \;{\Large pass rate vs embedding}
+\bignum{0.60} \;{\Large vs 0.56 recall at 35K}\\[0.5ex]
+\bignum{±0} \;{\Large pass rate vs embedding}\\[1ex]
+\raggedright\textbf{Knows when it's unsure:} low confidence → pass 0.38 vs 0.52 (\textit{p} = 0.01)
 \end{block}
-\begin{block}{Jev knows when it's unsure}
+\begin{block}{Weak agents ignore skills}
 \centering
-Low confidence → pass \textbf{0.38} vs \textbf{0.52}\\[0.3ex]
-{\large (\textit{p} = 0.01)}
+\setlength{\tabcolsep}{0.35em}
+\begin{tabular}{lccc}
+\toprule
+ & Gemma & DeepSeek & GLM \\
+\midrule
+Opens a skill & \textbf{38\%} & 85\% & 98\% \\
+No skills     & 0.08 & 0.16 & 0.28 \\
+Best selector & 0.26 & 0.62 & 0.54 \\
+\bottomrule
+\end{tabular}\\[0.3ex]
+{\large 39-task subset}
 \end{block}
 \begin{block}{Takeaways}
 \begin{itemize}
   \item Extra recall stops paying off
   \item Only the right skill helps
-  \item Don't list the whole library
+  \item Don't list the whole library (5× tokens, pass 0.38)
 \end{itemize}
 \end{block}
 \end{column}
