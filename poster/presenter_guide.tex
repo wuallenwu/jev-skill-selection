@@ -9,7 +9,6 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
 \newcommand{\q}[1]{\par\medskip\textbf{Q: #1}\par}
-\newcommand{\say}[1]{\par\smallskip\colorbox{black!6}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textit{Say:} #1}}\par}
 
 \title{Presenter guide: Skill selectors nearly match perfect retrieval in task success}
 \author{Allen Wu, Daniel Guo \quad 11-768, poster session Dec 1/3}
@@ -27,16 +26,19 @@ Section 4 is a one-page number sheet. Both of us should be able to explain every
 \section{The pitch}
 \textbf{Hook (5 seconds):} ``If you give an agent better skills, does it actually do better?''
 
-\textbf{One minute:}
-\say{Agents can now load skills, which are folders of instructions and scripts, from public libraries with
-over 35,000 of them. Only a few fit in context, so something has to pick. People evaluate those pickers on
-retrieval accuracy. We asked how much of that accuracy turns into the agent actually passing tasks.
-We ran 84 SkillsBench tasks with DeepSeek V4 Flash, three runs each, under four selectors and several controls.
-With no skills the agent passes 29\%. With the task's hand-curated skills it passes 54\%. Every selector lands
-at 45 to 51\%, so they recover 64 to 86\% of the possible gain, and the learned ones are within 4 to 6 points
-of perfect retrieval. Only the curated skill helps: random or merely related skills do nothing.
-And even with perfect skills the agent fails 46\% of tasks, so beyond this point the agent, not retrieval,
-is what limits success.}
+\textbf{One minute, in this order:}
+\begin{itemize}
+  \item \textbf{Problem:} skills are folders of instructions and scripts. Public libraries have over 35,000. Only a
+        few fit in context, so a selector picks them.
+  \item \textbf{Gap:} selectors are judged on retrieval accuracy. Nobody checked how much of that becomes task success.
+  \item \textbf{Setup:} 84 SkillsBench tasks, DeepSeek V4 Flash, 3 runs each, four selectors plus controls.
+  \item \textbf{Result:} no skills 29\%, curated skills 54\%, selectors 45--51\%.
+  \item \textbf{So:} selectors recover 64--86\% of the gain. The learned ones are within 4--6 points of perfect
+        retrieval.
+  \item \textbf{Only the curated skill helps:} random or related skills add nothing.
+  \item \textbf{Bottleneck:} the agent fails 46\% even with perfect skills. From here, the agent limits success more
+        than retrieval does.
+\end{itemize}
 
 \textbf{If they only remember one thing:} better retrieval can only close the small pink segment in the bar in the
 Answer box. The big grey segment on the right (failures even with curated skills) is the agent's problem.
@@ -242,96 +244,151 @@ oracle's: 46\% fail with perfect skills.
   \item Retrieving three skills beats listing the whole library.
   \item Agents fail 46\% of tasks even with the curated skills.
 \end{enumerate}
-Closing line: \say{So if you want agents to do better with skills, better retrieval is worth a few points at most.
-The bigger wins are agents that actually read and use skills, and skills that are written to be used.}
+\textbf{Closing points:}
+\begin{itemize}
+  \item Better retrieval is worth a few points at most.
+  \item Bigger wins: agents that actually read and use skills, and skills written to be used.
+\end{itemize}
 
 \section{Likely questions}
 
 \q{What exactly is a skill?}
-A folder with a \texttt{SKILL.md} (name, description, instructions) and often scripts or reference files. The agent
-sees the names and descriptions of the provided skills and can open them. SkillsBench ships curated skills per task.
-SkillsMP is a public marketplace of community skills.
+\begin{itemize}
+  \item A folder with a \texttt{SKILL.md} (name, description, instructions), often with scripts or reference files.
+  \item The agent sees the names and descriptions of its provided skills and can open them.
+  \item SkillsBench ships curated skills per task. SkillsMP is a public marketplace of community skills.
+\end{itemize}
 
 \q{Isn't the oracle unfair, since it can have more than 3 skills?}
-The oracle gives all curated skills, about 2--3 per task, so it is close to 3. And since one skill usually does the
-work, the extra slot matters little. Selectors also got 3 slots, so they could in principle match it.
+\begin{itemize}
+  \item The oracle gives all curated skills, about 2--3 per task, so it is close to 3.
+  \item One skill usually does the work, so an extra slot matters little.
+  \item Selectors got 3 slots, so they could in principle match it.
+\end{itemize}
 
 \q{Your title says selectors nearly match perfect retrieval, but recall is only 0.5--0.75. How?}
-Two reasons. Usually one curated skill does most of the work, and selectors tend to find that one. And the agent fails
-46\% of tasks even with the curated skills, so missing a skill often does not change the outcome. That is why we say
-``in task success'', not ``in recall''.
+\begin{itemize}
+  \item Usually one curated skill does most of the work, and selectors tend to find that one.
+  \item The agent fails 46\% even with curated skills, so missing a skill often does not change the outcome.
+  \item That is why the title says ``in task success'', not ``in recall''.
+\end{itemize}
 
 \q{Is the 4--6 point gap real or not?}
-We cannot tell from 84 tasks. It is not significant for the learned selectors ($p$ from 0.07 to 0.23). It could be a
-real small gap. Either way it is small next to the 46\% that fails with perfect skills. BM25's 9-point gap is
-significant.
+\begin{itemize}
+  \item We cannot tell from 84 tasks. Not significant for the learned selectors ($p$ = 0.07 to 0.23).
+  \item It could be a real small gap. Either way it is small next to the 46\% that fails with perfect skills.
+  \item BM25's 9-point gap is significant ($p=0.01$ at 1K).
+\end{itemize}
 
 \q{Why not just give the agent the whole library?}
-We tried at 1K. It was worse (0.38 vs 0.50), timed out twice as often, and used 5 times the tokens. At 35K the list
-would not fit in context at all.
+\begin{itemize}
+  \item We tried at 1K: pass 0.38 vs 0.50, timed out twice as often, 5 times the tokens.
+  \item At 35K the list would not fit in context at all.
+\end{itemize}
 
 \q{Isn't BM25 worse just because it's keyword search?}
-Yes, its recall is lowest (0.67 / 0.51). Note that our BM25 indexes the full skill text, which made it a stronger
-baseline than name-plus-description BM25 (recall@10 0.64 vs 0.42 at 35K).
+\begin{itemize}
+  \item Yes, its recall is lowest (0.67 at 1K, 0.51 at 35K).
+  \item Our BM25 indexes the full skill text, a stronger baseline than name plus description (recall@10 0.64 vs 0.42
+        at 35K).
+\end{itemize}
 
 \q{What is Jev and why include it?}
-Jev is TypeSafe's LLM-based choice model. It ranks options by probability. We included it as a strong reranker.
-It has the best recall at 35K, but this did not turn into more passes. We capped spending on it at \$20.
+\begin{itemize}
+  \item TypeSafe's LLM-based choice model. It ranks options by probability.
+  \item Included as a strong reranker. Best recall at 35K, but no more passes.
+  \item Spending capped at \$20.
+\end{itemize}
 
 \q{Why is Jev's 35K recall capped?}
-One Jev request takes at most 255 options, so at 35K it reranks the embedding model's top 100. That top 100 contains a
-curated skill 87\% of the time, which is the ceiling.
+\begin{itemize}
+  \item One Jev request takes at most 255 options, so at 35K it reranks the embedding model's top 100.
+  \item That top 100 contains a curated skill 87\% of the time, which is the ceiling.
+\end{itemize}
 
-\q{How do you know the curated skill causes the gain and it's not just a correlation?}
-The degraded condition places curated skills at random. Within the same task, runs that randomly got a curated skill
-passed 12 points more ($p=0.002$). Random and near-miss skills gave nothing. That combination points to the curated
-skill itself.
+\q{How do you know the curated skill causes the gain?}
+\begin{itemize}
+  \item Degraded runs place curated skills at random.
+  \item Within the same task, runs that randomly got a curated skill passed 12 points more ($p=0.002$).
+  \item Random and near-miss skills gave nothing.
+\end{itemize}
 
 \q{Why do random skills not hurt?}
-Agents mostly ignore irrelevant skills: random-3 runs opened a skill in only about 1\% of runs. Near-miss skills were
-opened 36\% of the time and still did not hurt on average, they just did not help.
+\begin{itemize}
+  \item Agents mostly ignore irrelevant skills: random-3 runs opened a skill in about 1\% of runs.
+  \item Near-miss skills were opened in 36\% of runs and still neither helped nor hurt on average.
+\end{itemize}
 
 \q{Is there contamination, e.g.\ copies of curated skills in SkillsMP?}
-We removed SkillsMP entries that were the same file, pointed at the SkillsBench repo, had the same name as a curated
-skill, or had nearly identical text (61 near-duplicates). The similarity threshold was set by eye and not audited, so a
-few near-copies may remain. That would help selectors slightly, not hurt them.
+\begin{itemize}
+  \item Removed: same file, links to the SkillsBench repo, same name, or nearly identical text (61 near-duplicates).
+  \item The similarity threshold was set by eye and not audited, so a few near-copies may remain.
+  \item Any leftovers would help selectors slightly, not hurt them.
+\end{itemize}
 
 \q{Would results change with a stronger agent?}
-Probably the 46\% shrinks, and then retrieval quality could matter more. GLM-5.3 on our subset hints at the opposite
-for selectors: embedding already matched the oracle. We only tested three models, and the GLM/Gemma runs are small.
+\begin{itemize}
+  \item Probably the 46\% shrinks, and then retrieval quality could matter more.
+  \item GLM-5.3 hints otherwise: its embedding selector already matched the oracle.
+  \item Only three models, and the GLM/Gemma runs are small.
+\end{itemize}
 
 \q{Why did Gemma not use skills?}
-It opened a provided skill in only 38\% of runs. We did not study why. So for weaker models, getting the agent to read skills matters more than which skills are retrieved.
+\begin{itemize}
+  \item It opened a provided skill in only 38\% of runs. We did not study why.
+  \item For weaker models, getting the agent to read skills matters more than which skills are retrieved.
+\end{itemize}
 
 \q{How noisy are the results?}
-The same task with the same skills passes in some runs and fails in others: 23--40\% of tasks have mixed outcomes
-across 3 runs. That is why we use 3 runs and paired tests over tasks. Selector differences of 1--5 points are within
-this noise.
+\begin{itemize}
+  \item Same task, same skills: 23--40\% of tasks pass in some runs and fail in others.
+  \item That is why we use 3 runs and paired tests over tasks.
+  \item Selector differences of 1--5 points are within this noise.
+\end{itemize}
 
 \q{How much did this cost?}
-Roughly \$0.04--0.05 of LLM cost per DeepSeek run (\$0.23 for full list), plus Modal sandbox compute, which was
-actually larger than the LLM cost. About 4,300 runs in the main grid.
+\begin{itemize}
+  \item About \$0.04--0.05 of LLM cost per DeepSeek run (\$0.23 for full list).
+  \item Modal sandbox compute cost more than the LLM.
+  \item About 4,300 runs in the main grid.
+\end{itemize}
 
 \q{Why only 84 tasks? Why one benchmark?}
-SkillsBench is the benchmark with curated per-task skills and automatic tests, which we need for an oracle. We kept
-the 84 tasks whose reference solution passes in our environment. This is a main limitation: 8 domains, one benchmark.
+\begin{itemize}
+  \item SkillsBench has curated per-task skills and automatic tests, which we need for an oracle.
+  \item We kept the 84 tasks whose reference solution passes in our environment.
+  \item A main limitation: 8 domains, one benchmark.
+\end{itemize}
 
 \q{Does the agent actually read the skills it is given?}
-DeepSeek opened at least one provided skill in about 85\% of runs. Our logger slightly undercounts reads (about 15\%
-missed when the agent used unusual paths), so true numbers are a bit higher.
+\begin{itemize}
+  \item DeepSeek opened at least one provided skill in about 85\% of runs.
+  \item Our logger misses about 15\% of reads (unusual file paths), so the true number is a bit higher.
+\end{itemize}
 
 \q{What would you do next?}
-(1) Test whether rewriting skills to be shorter and more actionable improves pass rate, since agents misapply
-skills they read. (2) Let selectors return a variable number of skills with a confidence cutoff. (3) More agent
-models with full runs, and time limits adjusted per provider.
+\begin{itemize}
+  \item Rewrite skills to be shorter and more actionable, since agents misapply skills they read.
+  \item Let selectors return a variable number of skills using a confidence cutoff.
+  \item More agent models with full runs, and time limits adjusted per provider.
+\end{itemize}
 
 \q{What are the limitations?}
-One benchmark, 84 tasks, one main agent. GLM/Gemma have one run on a 39-task subset chosen from DeepSeek's results.
-Time limits not adjusted per model. Jev at 35K reranks only the top 100. The near-duplicate filter was not audited.
+\begin{itemize}
+  \item One benchmark, 84 tasks, one main agent.
+  \item GLM/Gemma: one run on a 39-task subset chosen from DeepSeek's results.
+  \item Time limits not adjusted per model.
+  \item Jev at 35K reranks only the top 100.
+  \item The near-duplicate filter was not audited.
+\end{itemize}
 
 \q{What's surprising here?}
-That a full 1,000-skill list in context hurts, that related skills give zero benefit even when opened, and that
-better recall (Jev) does not produce more passes.
+\begin{itemize}
+  \item A full 1,000-skill list in context hurts.
+  \item Related skills give zero benefit even when opened.
+  \item Better recall (Jev) does not produce more passes.
+\end{itemize}
+
 
 \newpage
 \section{Number sheet}
