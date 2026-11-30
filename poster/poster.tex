@@ -39,7 +39,7 @@
 \setlength{\tabcolsep}{0.7em}
 \newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
 
-\title{Skill retrieval is not the main bottleneck for agents}
+\title{Skill selectors nearly match perfect retrieval in task success}
 \author{Allen Wu \and Daniel Guo}
 \institute[CMU]{Carnegie Mellon University}
 
@@ -98,10 +98,11 @@
 % ==================== middle ====================
 \begin{column}{\colwidth}
 
-\begin{alertblock}{Answer: selectors already capture most of the gain}
+\begin{alertblock}{Answer: selectors capture most of the gain}
   Selectors recover \textbf{64--86\%} of what the curated skills add. Perfect retrieval could add at most
   \textbf{3--9 points} more, while the agent still fails \textbf{46\%} of tasks with the curated skills.
-  Better retrieval can close at most the small pink segment; the large right-hand segment needs better skill use.
+  Better retrieval can close only the small pink segment. The large right-hand segment is tasks the agent fails even
+  with the right skills.
 
   \vspace{0.6ex}
   \centering
