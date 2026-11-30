@@ -76,10 +76,10 @@
   \end{tikzpicture}
 
   \raggedright
-  We compare four selectors (BM25, Qwen3-Embedding, SKILLRET, Jev) against no skills, the task's curated skills
-  (the \textbf{oracle}), the oracle with skills randomly replaced, three random skills, and \textbf{near-miss}
-  skills (the embedding selector's picks minus the curated ones). The main agent is DeepSeek V4 Flash, with
-  3 runs per task and condition.
+  We compare four selectors: BM25, Qwen3-Embedding, SKILLRET and Jev. The controls are no skills, the task's
+  curated skills (the \textbf{oracle}), the oracle with some skills randomly replaced, and three random skills.
+  \textbf{Near-miss} runs get the embedding selector's picks with the curated skills removed. The main agent is
+  DeepSeek V4 Flash, run 3 times per task and condition.
 \end{block}
 
 \begin{block}{Selectors close most of the gap to the oracle}
@@ -100,7 +100,7 @@
 
 \begin{alertblock}{Answer: selectors capture most of the gain}
   Selectors recover \textbf{64--86\%} of what the curated skills add. Embedding, SKILLRET and Jev are 4--6 points
-  below the oracle, a gap that is not significant. Only BM25 is clearly lower (9 points, \textit{p} = 0.01 at 1K).
+  below the oracle, a gap that is not significant. Only BM25 is clearly lower, by 9 points (\textit{p} = 0.01 at 1K).
   Meanwhile the agent fails \textbf{46\%} of tasks even with the curated skills.
 
   \vspace{0.6ex}
@@ -143,8 +143,8 @@
 
 \begin{block}{Within-task test}
   In the degraded-oracle runs, curated skills are swapped in at random. Within the same task, receiving at least
-  one curated skill raised the pass rate by \textbf{12 points} (\textit{p} = 0.002 at 1K, 0.006 at 35K, about
-  75 tasks). Because the assignment is random, the curated skill itself causes the gain.
+  one curated skill raised the pass rate by \textbf{12 points} across about 75 tasks (\textit{p} = 0.002 at 1K and
+  0.006 at 35K). Because the assignment is random, the curated skill itself causes the gain.
 
   Usually one skill does the work. Across 61 tasks with several curated skills, the most useful skill adds 0.23
   on average and the second only 0.10. On the Wyckoff-position task, 11 of 12 runs with the pymatgen skill
@@ -170,7 +170,7 @@
 
   \raggedright
   Jev ties SKILLRET for the highest recall at 1K and leads at 35K, but passes no more tasks than the others.
-  Its confidence score tracks task difficulty rather than pick quality (within-task gap +0.02, \textit{p} = 0.56).
+  Its confidence score tracks how hard a task is rather than whether its pick is right.
 \end{block}
 
 
@@ -214,8 +214,8 @@
   \end{tabular}
 
   \raggedright
-  For GLM-5.3 and Gemma the embedding selector matches the oracle. (The subset was chosen from DeepSeek's runs,
-  so DeepSeek's numbers here are biased.)
+  For GLM-5.3 and Gemma the embedding selector matches the oracle. The subset was chosen from DeepSeek's runs,
+  so DeepSeek's numbers here are biased.
 \end{block}
 
 \begin{block}{Inside the runs (29 trajectories read)}
@@ -229,17 +229,17 @@
     \item Other causes (4)
   \end{itemize}
   In protein-expression, the agent never opened the skill saying to recalculate formulas, and 0 of 100 cells were
-  filled. (Sampled runs had a curated skill, so this shows misuse, not retrieval failure rates.)
+  filled. We sampled runs that had a curated skill, so the counts show misuse rather than retrieval failure rates.
 
   \textbf{What 8 passing runs did}
-  3 imported the skill's code (3d-scan-calc passed in 7 steps with \texttt{MeshAnalyzer}), at least 4 checked
-  their output with the task's own tool, and 3 needed no skill. Skills seem most useful when they ship runnable code.
+  Three imported the skill's code, and in 3d-scan-calc this passed in 7 steps. At least four checked their output
+  with the task's own tool, and three needed no skill. Skills seem most useful when they include runnable code.
 \end{block}
 
 \begin{alertblock}{Takeaways}
   \begin{enumerate}
-    \item Learned selectors are within 4--6 points of the oracle; BM25 is 9 below.
-    \item Only curated skills help; random or related ones do not.
+    \item Learned selectors come within 4--6 points of the oracle.
+    \item Only curated skills help, and random or related skills do not.
     \item Retrieving three skills beats listing the whole library.
     \item Agents fail 46\% of tasks even with the curated skills.
   \end{enumerate}
