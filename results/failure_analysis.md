@@ -1,3 +1,5 @@
+**Sampling caveat:** 14 of the 21 failures were *chosen* because a curated skill was given, so this sample cannot estimate how often retrieval causes failure. Use the oracle pass rate (0.54) for that: agents fail 46% of tasks even with perfect retrieval.
+
 # Failure / success analysis: 30 DeepSeek V4 Flash trajectories, read by hand (2026-11-29)
 
 Sample (one run per task, seed 11, from the full grid + A/B runs): 10 failed with a curated skill given (no timeout), 4 timed out
