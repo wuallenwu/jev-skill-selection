@@ -119,6 +119,21 @@
   In the degraded-oracle runs, curated skills are swapped in at random. Within the same task, receiving at least
   one curated skill raised the pass rate by \textbf{12 points} (\textit{p} = 0.002 at 1K, 0.006 at 35K, about
   75 tasks). Because the assignment is random, the curated skill itself causes the gain.
+
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Share of curated skills received} & \textbf{Pass rate} & \textbf{Runs} \\
+    \midrule
+    None            & 0.34 & 678 \\
+    Under half      & 0.42 & 547 \\
+    Half or more    & 0.42 & 962 \\
+    All             & \textbf{0.54} & 1,425 \\
+    \bottomrule
+  \end{tabular}
+
+  \raggedright
+  All selector and degraded runs. Tasks differ across rows, so this table is correlational.
 \end{block}
 
 \begin{block}{Example: one skill matters most}
@@ -148,8 +163,8 @@
   When Jev's top pick scores below 0.5, recall falls to 0.46 and pass rate to 0.38 (from 0.73 and 0.52). Within
   the same task the gap is only +0.02 (\textit{p} = 0.56), so a low score marks a harder task, not a worse pick.
 
-  Keeping skills scored $\geq$ 0.05 instead of a fixed three gives 2.4 skills at 1K with recall 0.72 and
-  precision 0.82 (offline): fewer irrelevant skills at almost the same recall.
+  A score cutoff ($\geq$ 0.05) instead of a fixed three keeps 2.4 skills at 1K, with recall 0.72 and precision
+  0.82 (offline).
 \end{block}
 
 
