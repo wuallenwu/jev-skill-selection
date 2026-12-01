@@ -323,7 +323,7 @@ oracle's: 46\% fail with perfect skills.
 \begin{itemize}
   \item Removed: same file, links to the SkillsBench repo, same name, or nearly identical text (61 near-duplicates).
   \item The similarity threshold was set by eye and not audited, so a few near-copies may remain.
-  \item Any leftovers would help selectors slightly, not hurt them.
+  \item A leftover copy would count as a miss in recall but help the agent like the original, so it would make selectors look better in pass rate than their recall suggests.
 \end{itemize}
 
 \q{Would results change with a stronger agent?}
