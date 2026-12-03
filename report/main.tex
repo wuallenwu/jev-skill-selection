@@ -1,0 +1,190 @@
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+% Outline notes. Delete every \todo before submitting.
+\newcommand{\todo}[1]{{\color{red}\textbf{[TODO:} #1\textbf{]}}}
+\newcommand{\src}[1]{{\color{blue}\small[source: \texttt{#1}]}}
+% Placeholder citation until the .bib entries are checked.
+\newcommand{\pcite}[1]{{\color{orange}[cite: #1]}}
+
+\graphicspath{{../results/figs/}}
+
+\title{Skill Selectors Close Most of the Gap to Perfect Retrieval in Agent Task Success}
+
+\author{Allen Wu \and Daniel Guo \\
+  Carnegie Mellon University \\
+  \todo{emails}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\todo{Write last, about 150 words.} Problem: agents load skills from libraries of 35K+ entries, and selectors
+are judged on retrieval accuracy, not task success. Method: 84 SkillsBench tasks, DeepSeek V4 Flash, four
+selectors (BM25, Qwen3-Embedding, SKILLRET, Jev) over 1K and 35K libraries, plus controls. Results: none 0.29,
+oracle 0.54, selectors 0.45--0.51 (64--86\% of the gain). Learned selectors are 4--6 points below the oracle
+(n.s.), BM25 9 points (p = 0.01). Random and near-miss skills give nothing. The full 1K list in the prompt
+is worse (0.38). The agent fails 46\% of tasks with curated skills.
+\end{abstract}
+
+\section{Introduction}
+\todo{About 0.75 page.}
+\begin{itemize}
+  \item Agents load skills (SKILL.md + scripts). Public libraries are large (SkillsMP 35K+). Only a few fit in
+        context, so a selector picks them. \pcite{Anthropic Agent Skills; SkillsMP}
+  \item Selectors are evaluated on retrieval metrics (recall@k). \pcite{SKILLRET; SkillRouter; tool retrieval}
+        Nobody has measured how much of that accuracy turns into task success.
+  \item Research question: how much of a selector's accuracy turns into agent task success?
+  \item Contributions (3--4 bullets):
+    \begin{enumerate}
+      \item Controlled study: 4 selectors $\times$ 2 library sizes on 84 SkillsBench tasks, about 4,800 runs.
+      \item Finding: learned selectors close 75--86\% of the gap, within 4--6 points of the oracle. The gain
+            comes from the curated skill itself (randomized within-task test, near-miss control).
+      \item Listing the whole library in the prompt is worse than retrieving 3.
+      \item The remaining failures are mostly skill use, not retrieval (46\% fail with curated skills).
+    \end{enumerate}
+\end{itemize}
+
+\section{Related Work}
+\todo{About 0.5 page. Check every citation by hand.}
+\begin{itemize}
+  \item Agent skills and skill libraries. \pcite{Anthropic Agent Skills; SkillsMP; SkillsBench}
+  \item Skill / tool retrieval: SKILLRET, SkillRouter, ToolBench/ToolRet-style tool retrieval.
+        \pcite{SKILLRET; SkillRouter; tool retrieval benchmarks}
+  \item Retrieval quality vs downstream success in RAG. \pcite{RAG retrieval-vs-generation papers}
+  \item LLM rerankers / choice models (Jev). \pcite{TypeSafe Jev docs}
+\end{itemize}
+
+\section{Setup}
+\subsection{Tasks and agent}
+\begin{itemize}
+  \item SkillsBench: tasks with curated per-task skills and automatic verifiers. We keep the 84 tasks whose
+        reference solution passes on our Modal setup (3 dropped). 8 domains. \src{docs/decisions.md}
+  \item Agent: terminus-2 harness via Harbor on Modal sandboxes. Main model DeepSeek V4 Flash, 3 runs per
+        task and condition. SkillsBench per-task time limits, not scaled per model.
+  \item Skills are copied into \texttt{/app/skills}. The agent sees names and descriptions and may open them.
+        Skill files normalized (SKILL.md case, line endings, frontmatter). \src{docs/decisions.md}
+\end{itemize}
+
+\subsection{Libraries}
+\begin{itemize}
+  \item 199 curated skills. Distractors from SkillsMP after removing copies of curated skills (hash, repo
+        link, directory name, 61 near-duplicates at $\ge$0.8 similarity) and broken entries: 31,869.
+  \item 1K = 199 curated + 801 sampled distractors (seed 0). 35K = 32,068 (all).
+\end{itemize}
+
+\subsection{Selectors}
+\begin{itemize}
+  \item BM25 over name, description and full SKILL.md text.
+  \item Qwen3-Embedding (general, web-search prefix) and SKILLRET (skill-search prefix), cosine similarity.
+  \item Jev: 1K = chunked choices ($\le$255 options) then a final round. 35K = rerank embedding top-100
+        (ceiling recall 0.87). One cached draw per run. Spend cap \$20.
+  \item All return top 3.
+\end{itemize}
+
+\subsection{Conditions}
+\begin{itemize}
+  \item None; oracle (all curated, about 2--3 per task); degraded-25/50/75 (each of 3 slots curated with
+        probability $p$, else random distractor); random 3 (placebo); near-miss (embedding picks with curated
+        removed); full list (all 1K skills in the prompt).
+  \item Table: condition, library sizes, runs. \todo{Run-count table}
+        DeepSeek: 4,284 main grid + 168 controls. GLM-5.3 and Gemma 4 31B: 156 each on 39 tasks.
+\end{itemize}
+
+\subsection{Metrics and statistics}
+\begin{itemize}
+  \item Pass rate (verifier). Recall@3 = |top-3 $\cap$ curated| / |curated|. Gap closed =
+        (cell $-$ none)/(oracle $-$ none).
+  \item Paired differences over tasks, sign-flip permutation tests, 95\% CIs. \todo{State CI method exactly.}
+  \item Skill opened = agent read the SKILL.md (logger validated on 29 trajectories, about 15\% of reads missed).
+\end{itemize}
+
+\section{Results}
+
+\subsection{Selectors close most of the gap}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig1_accuracy_vs_pass.pdf}
+  \caption{\todo{Caption.} Pass rate vs recall@3. Lines: degraded oracle at 1K and 35K. Markers: selectors.}
+  \label{fig:main}
+\end{figure}
+\begin{itemize}
+  \item Main table: every condition with pass, CI, $\Delta$ vs none, p, gap closed, recall, opened, \$/run.
+        \src{results/summary.md}
+  \item Oracle $-$ selector tests: BM25 +0.09/+0.08 (p = 0.01/0.03); others +0.04--0.06 (n.s.).
+  \item No pair of selectors differs significantly.
+  \item 1K vs 35K: recall drops 0.15--0.19, pass moves $\le$2 points.
+\end{itemize}
+
+\subsection{Only curated skills help}
+\begin{itemize}
+  \item Random 3: 0.33 (+0.04, n.s.). Near-miss: 0.29 (0.00), opened in 36\% of runs.
+  \item Within-task randomized test: +0.12 (1K: 79 tasks, p = 0.002; 35K: 73 tasks, p = 0.006).
+  \item One key skill: best +0.23 vs second +0.10 (61 tasks). Wyckoff example. \src{results/insights.md \S2, \S7}
+\end{itemize}
+
+\subsection{Whole library in the prompt}
+\begin{itemize}
+  \item 0.38 vs 0.50, timeouts 31\% vs 17\%, 2.5M vs 0.47M tokens, \$0.23 vs \$0.05 per run. 9 runs excluded.
+        \src{results/insights.md \S5}
+  \item Figure 2: cost vs pass. \todo{Include fig2\_cost\_vs\_pass if space.}
+\end{itemize}
+
+\subsection{Jev}
+\begin{itemize}
+  \item Best recall at 35K (0.60), same pass. Confidence tracks task difficulty, within-task +0.02 (p = 0.56).
+  \item Offline score cutoff ($p \ge 0.05$: 2.4 skills, recall 0.72, precision 0.82). \src{results/insights.md \S4, \S8}
+\end{itemize}
+
+\subsection{Other agent models}
+\begin{itemize}
+  \item 39-task subset, 1 run. Gemma opens skills 38\%, GLM 98\% but 36\% timeouts. \src{results/model\_compare.md}
+  \item Caveat: subset chosen from DeepSeek's oracle wins.
+\end{itemize}
+
+\subsection{Why agents fail with curated skills}
+\begin{itemize}
+  \item Hand analysis of 29 trajectories: debugging loops, misapplied skill details, task misreads, skill
+        defaults insufficient, missed key skill. Passing runs import skill code and verify output.
+        \src{results/failure\_analysis.md}
+  \item Sampling caveat: not a frequency estimate.
+\end{itemize}
+
+\section{Discussion}
+\todo{About 0.5 page.}
+\begin{itemize}
+  \item Why selectors beat their recall: one key skill does most of the work (found about 2/3 of the time),
+        and many misses fall on tasks whose outcome does not depend on the skill.
+  \item Practical advice: off-the-shelf embedding, top 3, cache selections. Do not list the whole library.
+  \item Where the gains are: skill use and skill writing.
+\end{itemize}
+
+\section{Limitations}
+\begin{itemize}
+  \item One benchmark, 84 tasks, one main agent. SkillsBench tasks are niche, so related skills may help more
+        elsewhere.
+  \item GLM/Gemma: one run, 39-task subset chosen from DeepSeek. Time limits not scaled per model or provider.
+  \item Jev at 35K reranks only the embedding top-100. Near-duplicate filter threshold not audited.
+  \item Recall counts only curated skills as correct.
+  \item Underpowered for gaps under about 5 points.
+\end{itemize}
+
+\section{Conclusion}
+\todo{3--4 sentences.}
+
+\bibliography{custom}
+
+\appendix
+\section{Per-condition details}
+\todo{Full tables from results/summary.md and results/insights.md \S1, \S6; failure-analysis per-run table.}
+
+\end{document}
