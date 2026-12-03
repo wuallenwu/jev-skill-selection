@@ -64,22 +64,29 @@ is worse (0.38). The agent fails 46\% of tasks with curated skills.
   \item LLM rerankers / choice models (Jev). \pcite{TypeSafe Jev docs}
 \end{itemize}
 
-\section{Setup}
-\subsection{Tasks and agent}
+\section{Data}
+\subsection{Tasks}
 \begin{itemize}
   \item SkillsBench: tasks with curated per-task skills and automatic verifiers. We keep the 84 tasks whose
         reference solution passes on our Modal setup (3 dropped). 8 domains. \src{docs/decisions.md}
-  \item Agent: terminus-2 harness via Harbor on Modal sandboxes. Main model DeepSeek V4 Flash, 3 runs per
-        task and condition. SkillsBench per-task time limits, not scaled per model.
-  \item Skills are copied into \texttt{/app/skills}. The agent sees names and descriptions and may open them.
-        Skill files normalized (SKILL.md case, line endings, frontmatter). \src{docs/decisions.md}
+  \item Why SkillsBench suits the question: curated per-task skills give an oracle, and verifiers give pass/fail.
 \end{itemize}
-
 \subsection{Libraries}
 \begin{itemize}
   \item 199 curated skills. Distractors from SkillsMP after removing copies of curated skills (hash, repo
         link, directory name, 61 near-duplicates at $\ge$0.8 similarity) and broken entries: 31,869.
   \item 1K = 199 curated + 801 sampled distractors (seed 0). 35K = 32,068 (all).
+\end{itemize}
+
+\section{Method}
+\subsection{Agent and harness}
+\begin{itemize}
+  \item Agent: terminus-2 harness via Harbor on Modal sandboxes. Main model DeepSeek V4 Flash, 3 runs per
+        task and condition. SkillsBench per-task time limits, not scaled per model.
+  \item Skills are copied into \texttt{/app/skills}. The agent sees names and descriptions and may open them.
+        Skill files normalized (SKILL.md case, line endings, frontmatter). \src{docs/decisions.md}
+  \item \todo{Inference settings: temperature, max turns, from harness/config.yaml.}
+  \item Compute budget: about 4,800 runs. LLM cost about \$0.05 per DeepSeek run; Modal sandboxes about \$280 total.
 \end{itemize}
 
 \subsection{Selectors}
@@ -168,7 +175,7 @@ is worse (0.38). The agent fails 46\% of tasks with curated skills.
   \item Where the gains are: skill use and skill writing.
 \end{itemize}
 
-\section{Limitations}
+\section*{Limitations}
 \begin{itemize}
   \item One benchmark, 84 tasks, one main agent. SkillsBench tasks are niche, so related skills may help more
         elsewhere.
@@ -178,8 +185,17 @@ is worse (0.38). The agent fails 46\% of tasks with curated skills.
   \item Underpowered for gaps under about 5 points.
 \end{itemize}
 
-\section{Conclusion}
-\todo{3--4 sentences.}
+\section{Conclusion and Future Work}
+\todo{3--4 sentences on the takeaway beyond this setup, then follow-ups: perturbed key-skill experiment,
+stronger agents, variable-k selection.}
+
+\section*{Ethical Considerations}
+\todo{Required by the course.} Skills are third-party code run by agents: supply-chain and prompt-injection risk from
+public libraries (SkillsMP). We ran everything in isolated Modal sandboxes. No personal data. Community skills were used
+under their listed licenses. \todo{Check licenses.}
+
+\section*{Team Member Contributions}
+\todo{Required by the course. Allen: \ldots{} Daniel: \ldots}
 
 \bibliography{custom}
 
