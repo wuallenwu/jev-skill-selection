@@ -2,6 +2,8 @@
 
 Conditions: none | oracle | degraded-0/25/50/75 | full-list | bm25 | embedding | skillret | jev | nearmiss
 degraded-0 = k random non-curated skills (placebo). nearmiss = embedding's ranking with this task's curated skills removed.
+key-* = one skill on a key-skill subset (data/perturbed/keys.json): the original key skill, or a hand-made variant of it
+(wrong: the detail the test checks is changed; generic: task-specific recipe removed; sibling: close but different skill).
 """
 import json, random
 from functools import cache
@@ -9,9 +11,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-CONDITIONS = ["none", "oracle", "degraded-0", "degraded-25", "degraded-50", "degraded-75", "full-list", "bm25", "embedding", "skillret", "jev", "nearmiss"]
+CONDITIONS = ["none", "oracle", "degraded-0", "degraded-25", "degraded-50", "degraded-75", "full-list", "bm25", "embedding", "skillret", "jev", "nearmiss",
+              "key-only", "key-wrong", "key-generic", "key-sibling"]
 DETERMINISTIC = {"bm25", "embedding", "skillret", "nearmiss"}  # same pick for every run -> replay check
-SIZE_FREE = {"none", "oracle"}                     # don't depend on library size
+SIZE_FREE = {"none", "oracle", "key-only", "key-wrong", "key-generic", "key-sibling"}                     # don't depend on library size
 
 
 @cache
@@ -54,6 +57,11 @@ def select(condition: str, task: str, size: str, run_idx: int, seed: int, k: int
         for _ in range(k):  # each slot: curated w.p. p (without replacement), else a random distractor
             out.append(cur.pop() if cur and rng.random() < p else rng.choice([s for s in pool if s not in out]))
         return out
+    if condition == "key-only":
+        return [json.loads((DATA / "perturbed/keys.json").read_text())[task]]
+    if condition.startswith("key-"):  # exactly one hand-made variant dir: data/perturbed/<task>/<variant>/<dirname>/
+        (d,) = (DATA / f"perturbed/{task}/{condition[4:]}").iterdir()
+        return [f"pt/{task}/{condition[4:]}/{d.name}"]
     if condition == "nearmiss":  # related-but-wrong: the embedding selector's best non-curated skills
         return [s for s in picks("embedding", size)[task] if s not in curated(task)][:k]
     if condition in DETERMINISTIC:
@@ -70,6 +78,8 @@ def tasks_curated_all() -> frozenset:
 
 def skill_source(skill_id: str, task: str, lib_root: Path) -> Path:
     """Where a skill's directory lives. Curated skills come from the converted task dirs."""
+    if skill_id.startswith("pt/"):
+        return DATA / "perturbed" / skill_id[3:]
     if skill_id.startswith("sb/"):
         _, t, d = skill_id.split("/", 2)
         return DATA / f"harbor_tasks/{t}/solution/skills/{d}"
@@ -77,6 +87,8 @@ def skill_source(skill_id: str, task: str, lib_root: Path) -> Path:
 
 
 def skill_dirname(skill_id: str) -> str:
+    if skill_id.startswith("pt/"):  # the variant's own dir name, so the path never says "wrong"/"sibling"
+        return skill_id.rsplit("/", 1)[1]
     return skill_id.replace("/", "__")
 
 

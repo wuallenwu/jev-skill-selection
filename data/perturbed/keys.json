@@ -1,0 +1,22 @@
+{
+ "earthquake-plate-calculation": "sb/earthquake-plate-calculation/geospatial-analysis",
+ "llm-prefix-cache-replay": "sb/llm-prefix-cache-replay/prefix-cache-replay",
+ "crystallographic-wyckoff-position-analysis": "sb/crystallographic-wyckoff-position-analysis/pymatgen",
+ "dapt-intrusion-detection": "sb/dapt-intrusion-detection/pcap-analysis",
+ "lab-unit-harmonization": "sb/lab-unit-harmonization/lab-unit-harmonization",
+ "sec-financial-report": "sb/sec-financial-report/13f-analyzer",
+ "threejs-structure-parser": "sb/threejs-structure-parser/obj-exporter",
+ "radar-vital-signs": "sb/radar-vital-signs/radar-vital-signs",
+ "energy-market-pricing": "sb/energy-market-pricing/dc-power-flow",
+ "manufacturing-equipment-maintenance": "sb/manufacturing-equipment-maintenance/reflow-profile-compliance-toolkit",
+ "mario-coin-counting": "sb/mario-coin-counting/object-counter",
+ "latex-formula-extraction": "sb/latex-formula-extraction/marker",
+ "react-performance-debugging": "sb/fix-visual-stability/browser-testing",
+ "syzkaller-ppdev-syzlang": "sb/syzkaller-ppdev-syzlang/syzlang-ioctl-basics",
+ "jpg-ocr-stat": "sb/exceltable-in-ppt/xlsx",
+ "exoplanet-detection-period": "sb/exoplanet-detection-period/box-least-squares",
+ "paper-anonymizer": "sb/paper-anonymizer/academic-pdf-redaction",
+ "data-to-d3": "sb/data-to-d3/d3-visualization",
+ "gravitational-wave-detection": "sb/gravitational-wave-detection/matched-filtering",
+ "invoice-fraud-detection": "sb/invoice-fraud-detection/fuzzy-match"
+}
