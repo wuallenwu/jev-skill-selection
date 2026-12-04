@@ -59,7 +59,7 @@ Common waveform approximants:
 ## Matched Filter Parameters
 
 ### `low_frequency_cutoff`
-- Should match your high-pass filter cutoff (typically 15-20 Hz)
+- Should match your high-pass filter cutoff
 - Templates are only meaningful above this frequency
 - Lower values = more signal, but more noise
 

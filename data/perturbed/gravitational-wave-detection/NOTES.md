@@ -10,3 +10,4 @@ cyclic_time_shift, crop(8, 4) and abs() peak.
   approximant list, parameter notes, best practices and common issues.
 - sibling: gw-parameter-estimation, same domain (compact binary GW signals), Bayesian PE with bilby (priors, samplers,
   posteriors). No matched-filter grid search, SNR peak finding or cropping.
+- generic: also removed "(typically 15-20 Hz)" after review (2026-12-04); rerun with seed 1.

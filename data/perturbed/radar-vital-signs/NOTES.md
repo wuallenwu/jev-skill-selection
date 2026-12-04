@@ -9,3 +9,4 @@ recordings (true HR 51–77 bpm, several slow breathers at 5–9 bpm), BR < HR, 
   clutter removal, phase extraction, general rules, iq-formats.md, range-bin.md, debugging.md. Frontmatter description is
   unchanged per spec, so it still names "reject the HR second harmonic" (a small hint).
 - sibling: radar-presence-detection, same radar I/Q domain, presence / motion-energy detection. No HR/BR estimation.
+- generic: description no longer mentions HR second-harmonic rejection (review 2026-12-04); rerun with seed 1.

@@ -3,7 +3,8 @@
 For each task in data/perturbed/keys.json, add its sibling / wrong / generic SKILL.md to the 35K library and record, per
 selector, where the original key skill and each variant rank. Reuses the cached doc embeddings on the jev-data volume.
 
-  uv run modal run selection/confounder_rank.py     # -> results/confounder_rank.csv
+  uv run modal run selection/confounder_rank.py           # -> results/confounder_rank.csv
+  uv run modal run selection/confounder_rank.py --top     # -> data/selections/embwrong_35k.json (library + all 20 wrong copies)
 """
 import json, re
 from pathlib import Path
@@ -75,8 +76,40 @@ def embed_rank(selector, keys, queries, extra):
     return ranks(Q @ D[cols].T, [docs[i]["id"] for i in cols], Q @ E.T, extra, keys)
 
 
+@app.function(image=gpu.add_local_python_source("offline_sweep"), volumes=V, gpu="H100", timeout=3600)
+def embed_top(keys, queries, extra, k=10):
+    """Embedding (Qwen3) top-k over the 35K library with the extra docs added, for the libwrong agent runs."""
+    import numpy as np, torch
+    from sentence_transformers import SentenceTransformer
+    name, prefix = MODELS["embedding"]
+    m = SentenceTransformer(name, device="cuda", model_kwargs={"torch_dtype": torch.bfloat16})
+    m.max_seq_length = MAX_TOK
+    enc = lambda xs: m.encode(xs, batch_size=8, normalize_embeddings=True, convert_to_numpy=True).astype(np.float32)
+    docs = load_docs()
+    keep = set(json.load(open("/data/out/library_35k.json"))["ids"])
+    cols = [i for i, d in enumerate(docs) if d["id"] in keep]
+    ids = [docs[i]["id"] for i in cols] + [e["id"] for e in extra]
+    D = np.vstack([np.load("/data/emb_embedding.npy")[cols], enc([doc_text(e) for e in extra])])
+    S = enc([prefix + queries[t] for t in keys]) @ D.T
+    return {t: [ids[j] for j in np.argsort(-S[r])[:k]] for r, t in enumerate(keys)}
+
+
 @app.local_entrypoint()
-def main():
+def main(top: bool = False):
+    if top:
+        keys, queries, _ = local_inputs()
+        extra = []
+        for t in keys:
+            (d,) = (ROOT / f"data/perturbed/{t}/libwrong").iterdir()
+            text = (d / "SKILL.md").read_text(errors="replace")
+            fm, _ = frontmatter(text)
+            extra.append({"id": f"pt/{t}/libwrong/{d.name}", "name": str(fm.get("name", "")),
+                          "description": str(fm.get("description", "")), "text": text})
+        res = embed_top.remote(keys, queries, extra)
+        (ROOT / "data/selections/embwrong_35k.json").write_text(json.dumps({"selector": "embedding+wrong-copies", "library_size": "35k", "top": res}))
+        for t, v in res.items():
+            print(t[:40], [("WRONG" if x.startswith("pt/") else "KEY" if x == keys[t] else "-") for x in v[:3]])
+        return
     keys, queries, extra = local_inputs()
     calls = {"bm25": bm25_rank.spawn(keys, queries, extra)} | {s: embed_rank.spawn(s, keys, queries, extra) for s in MODELS}
     rows = [{"selector": s, **r} for s, c in calls.items() for r in c.get()]

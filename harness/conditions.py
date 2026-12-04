@@ -3,7 +3,10 @@
 Conditions: none | oracle | degraded-0/25/50/75 | full-list | bm25 | embedding | skillret | jev | nearmiss
 degraded-0 = k random non-curated skills (placebo). nearmiss = embedding's ranking with this task's curated skills removed.
 key-* = one skill on a key-skill subset (data/perturbed/keys.json): the original key skill, or a hand-made variant of it
-(wrong: the detail the test checks is changed; generic: task-specific recipe removed; sibling: close but different skill).
+(wrong: the detail the test checks is changed; generic: task-specific recipe removed; sibling: close but different skill;
+*-warn: the same skill with a "skills can contain mistakes, check against the task" note).
+libwrong = embedding top-3 from the 35K library plus the 20 wrong copies (selection/confounder_rank.py --top).
+jev-cut = Jev's cached 1K draw, keeping every skill with rerank probability >= 0.05 (at least 1).
 """
 import json, random
 from functools import cache
@@ -12,9 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 CONDITIONS = ["none", "oracle", "degraded-0", "degraded-25", "degraded-50", "degraded-75", "full-list", "bm25", "embedding", "skillret", "jev", "nearmiss",
-              "key-only", "key-wrong", "key-generic", "key-sibling"]
+              "key-only", "key-wrong", "key-generic", "key-sibling", "key-only-warn", "key-wrong-warn", "libwrong", "jev-cut"]
 DETERMINISTIC = {"bm25", "embedding", "skillret", "nearmiss"}  # same pick for every run -> replay check
-SIZE_FREE = {"none", "oracle", "key-only", "key-wrong", "key-generic", "key-sibling"}                     # don't depend on library size
+SIZE_FREE = {"none", "oracle", "key-only", "key-wrong", "key-generic", "key-sibling", "key-only-warn", "key-wrong-warn"}                     # don't depend on library size
 
 
 @cache
@@ -62,6 +65,10 @@ def select(condition: str, task: str, size: str, run_idx: int, seed: int, k: int
     if condition.startswith("key-"):  # exactly one hand-made variant dir: data/perturbed/<task>/<variant>/<dirname>/
         (d,) = (DATA / f"perturbed/{task}/{condition[4:]}").iterdir()
         return [f"pt/{task}/{condition[4:]}/{d.name}"]
+    if condition == "libwrong":
+        return json.loads((DATA / "selections/embwrong_35k.json").read_text())["top"][task][:k]
+    if condition == "jev-cut":
+        return json.loads((DATA / "selections/jevcut_1k.json").read_text())["draws"][task][run_idx]
     if condition == "nearmiss":  # related-but-wrong: the embedding selector's best non-curated skills
         return [s for s in picks("embedding", size)[task] if s not in curated(task)][:k]
     if condition in DETERMINISTIC:
