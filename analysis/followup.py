@@ -83,3 +83,26 @@ for t in T20:
     out.append(f"| {t}{' *' if t in INVALID else ''} | " + " | ".join(f"{P(l, t):.2f}" for l in LABS) + " |")
 out.append("\n\\* excluded from the valid-16 set.")
 print("\n".join(out))
+
+# Fig 4: pass rate per skill condition on the 20 tasks, bootstrap 95% CI over tasks
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from analysis.make_all import style, INK, INK2, MUTED, COLOR, FIGS  # noqa: E402
+F = [("none (fresh)", "No skills"), ("key-sibling", "Sibling (neighbouring skill)"), ("key-wrong", "Wrong (one checked detail changed)"),
+     ("key-wrong-warn", "Wrong + warning note"), ("key-generic", "Generic (task recipe removed)"),
+     ("key-only-warn", "Key skill + warning note"), ("key-only", "Key skill"), ("oracle (fresh)", "All curated skills")]
+fig, ax = plt.subplots(figsize=(7, 3.6), dpi=200)
+for i, (lab, name) in enumerate(F):
+    v = np.array([P(lab, t) for t in T20])
+    lo, hi = np.percentile(v[np.random.default_rng(0).integers(0, 20, (20000, 20))].mean(1), [2.5, 97.5])
+    ax.barh(i, v.mean(), height=0.6, color=COLOR["embedding"] if lab == "key-only" else MUTED, edgecolor="#fcfcfb", linewidth=2)
+    ax.plot([lo, hi], [i, i], color=INK, linewidth=1)
+    ax.text(hi + 0.01, i, f"{v.mean():.2f}", va="center", fontsize=8, color=INK2)
+ax.set_yticks(range(len(F)), [n for _, n in F], fontsize=8, color=INK2)
+style(ax, "Task pass rate (95% CI over tasks), 20 tasks, 3 runs each", "")
+ax.grid(axis="y", visible=False)
+ax.set_xlim(0, 1)
+ax.set_title("One skill per run: what the key skill's content is worth", color=INK, fontsize=10, loc="left")
+fig.tight_layout()
+for ext in ("png", "pdf"):
+    fig.savefig(FIGS / f"fig4_perturbed.{ext}", facecolor="#fcfcfb")
