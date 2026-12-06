@@ -73,16 +73,17 @@ from the contribution list instead.}
 \paragraph{Para 1: context.}
 \begin{itemize}
   \item Agents extend themselves with skills: a SKILL.md with instructions plus optional scripts, loaded on demand.
-        \pcite{Anthropic Agent Skills}
+        \citep{anthropic2025skills}
   \item Public libraries are already large (SkillsMP lists 35K+). Only a few fit in context, so a selector must pick.
-        \pcite{SkillsMP}
+        \citep{skillsmp}
 \end{itemize}
 
 \paragraph{Para 2: the gap.}
 \begin{itemize}
-  \item Selectors are built and compared on retrieval metrics such as recall@k. \pcite{SKILLRET; SkillRouter;
-        ToolRet}
-  \item The quantity users care about is task success. The link between the two has not been measured for skills.
+  \item Selectors are built and compared on retrieval metrics such as recall@k. \citep{cho2026skillret,skillrouter2026,shi2025toolret}
+  \item The quantity users care about is task success. End-task results exist only for single pipelines
+        \citep{li2026skillflow,skillrouter2026}. No study varies selection accuracy in a controlled way against an
+        oracle, or asks what in a retrieved skill carries the gain.
   \item Why the link may be weak: an agent may succeed with one of several skills, and a retrieved skill can be
         near-right but wrong. Both make recall a poor proxy.
 \end{itemize}
@@ -128,7 +129,8 @@ that we answer. End each paragraph with the gap, so the section leads into Data.
 \paragraph{Agent skills and skill benchmarks.}
 \begin{itemize}
   \item Agent Skills format; SkillsBench measures skill benefit with curated skills given directly.
-        \pcite{Anthropic Agent Skills; SkillsBench}
+        \citep{anthropic2025skills,li2026skillsbench}. SkillsBench reports curated skills add +16.6 points on
+        average across 18 model--harness setups.
   \item Open question: SkillsBench hands the agent the right skills. What happens when a selector must find them
         in a large library?
 \end{itemize}
@@ -136,8 +138,17 @@ that we answer. End each paragraph with the gap, so the section leads into Data.
 \paragraph{Skill and tool retrieval.}
 \begin{itemize}
   \item SKILLRET and SkillRouter train retrievers for skills. Tool-retrieval benchmarks (ToolBench, ToolRet) do the
-        same for APIs. \pcite{SKILLRET; SkillRouter; ToolBench; ToolRet}
-  \item Closest work in detail: \todo{pick the one closest paper, state its setup and metric}.
+        same for APIs \citep{cho2026skillret,skillrouter2026,qin2024toolllm,shi2025toolret}. SkillRet: 16K skills,
+        fine-tuned Qwen3 retrievers, NDCG gains. SkillRouter: 80K skills built from SkillsBench, body-aware
+        retrieve-and-rerank, 74\% Hit@1, gains carry to task success.
+  \item Closest work, SkillFlow \citep{li2026skillflow}: dense retrieval, two cross-encoder rerankers and an LLM
+        pick over about 35K GitHub skills. On SkillsBench, Pass@1 rises from 9.2\% to 16.4\%, 84\% of their oracle
+        ceiling. On Terminal-Bench agents use retrieved skills 70\% of the time with no gain, which they attribute to
+        missing high-quality skills. Our differences: four selectors of very different cost against one oracle,
+        degraded-oracle curves that vary accuracy directly, and perturbed skills that test content and correctness.
+  \item Skill Retrieval Augmentation \citep{skillra2026}: SRA-Bench (26K skills) separates retrieval, loading and
+        execution. Agents load skills at about the same rate whether or not the right one was retrieved, so the
+        bottleneck is deciding what to load. Consistent with our near-miss and opened-skill results.
   \item Open question: they report retrieval metrics, or end-task results for one retriever only. No controlled
         accuracy-vs-success curve.
 \end{itemize}
@@ -145,15 +156,15 @@ that we answer. End each paragraph with the gap, so the section leads into Data.
 \paragraph{Retrieval quality vs.\ downstream success in RAG.}
 \begin{itemize}
   \item RAG studies find generation can be robust or fragile to retrieval noise, and that distractors and
-        counterfactual passages mislead readers. \pcite{RAG noise robustness; counterfactual/knowledge-conflict
-        papers}
+        counterfactual passages mislead readers \citep{chen2024rgb,cuconasu2024power,shi2023distracted}.
+        Models adopt counterfactual context that is coherent and convincing \citep{longpre2021entity,xie2024chameleon}.
   \item Link to us: our wrong-variant result is the agent version of the counterfactual-passage finding, with
         executable instructions instead of passages.
 \end{itemize}
 
 \paragraph{LLM rerankers.}
 \begin{itemize}
-  \item LLM listwise rerankers and choice models. Jev is one. \pcite{RankGPT; Jev docs}
+  \item LLM listwise rerankers and choice models. Jev is one. \citep{sun2023rankgpt,typesafejev}
 \end{itemize}
 
 % ===========================================================================
@@ -163,7 +174,7 @@ size, filtering and why it fits the question.}
 
 \subsection{Tasks}
 \begin{itemize}
-  \item SkillsBench: tasks with per-task curated skills and automatic verifiers, 8 domains. \pcite{SkillsBench}
+  \item SkillsBench: tasks with per-task curated skills and automatic verifiers, 8 domains \citep{li2026skillsbench}.
   \item Filter: keep the 84 tasks whose reference solution passes on our Modal sandboxes (3 dropped).
         \src{docs/decisions.md}
   \item Why it fits: curated skills give an oracle, verifiers give pass/fail, so we can measure success at any
@@ -174,7 +185,7 @@ size, filtering and why it fits the question.}
 \subsection{Skill libraries}
 \begin{itemize}
   \item 199 curated skills across the 84 tasks (2--3 per task).
-  \item Distractors: SkillsMP community skills. Remove copies of curated skills (hash, repo link, directory name,
+  \item Distractors: SkillsMP community skills \citep{skillsmp}. Remove copies of curated skills (hash, repo link, directory name,
         61 near-duplicates at cosine $\ge$0.8) and broken entries, leaving 31,869.
   \item 1K library = 199 curated + 801 sampled distractors (seed 0). 35K = all 32,068.
   \item Preprocessing: SKILL.md filename case, line endings and frontmatter normalised. \src{docs/decisions.md}
@@ -210,8 +221,8 @@ condition gets one line saying which question it answers. Implementation detail 
 
 \subsection{Agent and harness}
 \begin{itemize}
-  \item Agent: terminus-2 via Harbor, each run in an isolated Modal sandbox. \pcite{Harbor; terminus-2}
-  \item Main model DeepSeek V4 Flash (chosen for cost). 3 runs per task and condition. SkillsBench time limits.
+  \item Agent: terminus-2 via Harbor, each run in an isolated Modal sandbox \citep{terminalbench2026,harbor2026,modal}.
+  \item Main model DeepSeek V4 Flash \citep{deepseekv4} (chosen for cost). 3 runs per task and condition. SkillsBench time limits.
         \todo{temperature and turn limit from the harness}
   \item Skills copied to \texttt{/app/skills}. The prompt lists their names and descriptions. The agent may open them.
 \end{itemize}
@@ -219,9 +230,10 @@ condition gets one line saying which question it answers. Implementation detail 
 \subsection{Selectors}
 \begin{itemize}
   \item Query = the task instruction. All selectors return top 3.
-  \item BM25 over name, description and full SKILL.md text.
-  \item Qwen3-Embedding with a general web-search prefix, and SKILLRET (skill-search prefix), cosine similarity.
-  \item Jev: LLM choice model. At 1K, chunked choices ($\le$255 options) then a final round. At 35K, reranks the
+  \item BM25 \citep{robertson2009bm25} over name, description and full SKILL.md text.
+  \item Qwen3-Embedding-8B \citep{zhang2025qwen3emb} with a general web-search prefix, and SKILLRET-Embedding-8B
+        \citep{cho2026skillret}, a Qwen3 fine-tune, with its skill-search prefix. Cosine similarity.
+  \item Jev \citep{typesafejev}: LLM choice model. At 1K, chunked choices ($\le$255 options) then a final round. At 35K, reranks the
         embedding top 100 (ceiling recall 0.87). One cached draw per run. Spend cap \$20.
 \end{itemize}
 
@@ -386,7 +398,7 @@ still fail? then two practical results. Open each subsection with its claim in o
 
 \subsection{Other agent models}
 \begin{itemize}
-  \item 39-task subset, 1 run. Gemma opens skills in 38\% of runs, GLM in 98\% but times out 36\%.
+  \item GLM-5.3 \citep{glm53} and Gemma 4 31B \citep{gemma4}: 39-task subset, 1 run. Gemma opens skills in 38\% of runs, GLM in 98\% but times out 36\%.
         \src{results/model\_compare.md}
   \item Caveat: subset chosen from DeepSeek's oracle wins. Treat as a pilot.
 \end{itemize}
