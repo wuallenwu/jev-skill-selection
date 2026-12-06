@@ -20,10 +20,7 @@
 
 \graphicspath{{../results/figs/}}
 
-% Title candidates. Pick one together.
-%  (a) Good-Enough Skill Selection: Agent Success Depends on Skill Content More Than Retrieval Accuracy
-%  (b) Skill Selectors Close Most of the Gap to Perfect Retrieval in Agent Task Success  (old, misses the new half)
-\title{Good-Enough Skill Selection: Agent Success Depends on Skill Content More Than Retrieval Accuracy}
+\title{Skill Selectors Nearly Match Perfect Retrieval in Agent Task Success}
 
 \author{Allen Wu \\
   Carnegie Mellon University \\
@@ -36,13 +33,13 @@
 \maketitle
 
 % ---------------------------------------------------------------------------
-% THE STORY (every section serves this; check each paragraph against it)
+% THE STORY (every section serves this. Check each paragraph against it.)
 %  One idea: for agents that load skills from large libraries, selector accuracy is not the bottleneck.
 %            What decides success is whether the agent gets the right, correct skill content and uses it well.
 %  Three things every reader should remember:
 %   1. Off-the-shelf selectors close 64--86% of the gap to perfect selection. Learned ones are within 4--6 points
 %      of the oracle (n.s.) despite recall@3 of only 0.56--0.75.
-%   2. The benefit lives in task-specific content of one key skill. A neighbouring skill gives nothing, a generic
+%   2. The benefit comes from the task-specific content of one key skill. A neighbouring skill gives nothing, a generic
 %      version gives about a third of it, and a copy with one wrong detail erases it because the agent follows it.
 %   3. Near-duplicate wrong skills in the library did no measurable harm when the real skill was retrieved too.
 %      So the risk is skill correctness and skill use, not ranking.
@@ -86,7 +83,7 @@ from the contribution list instead.}
   \item Selectors are built and compared on retrieval metrics such as recall@k. \citep{cho2026skillret,skillrouter2026,shi2025toolret}
   \item The quantity users care about is task success. End-task results exist only for single pipelines
         \citep{li2026skillflow,skillrouter2026}. No study varies selection accuracy in a controlled way against an
-        oracle, or asks what in a retrieved skill carries the gain.
+        oracle, or asks which part of a retrieved skill produces the gain.
   \item Why the link may be weak: an agent may succeed with one of several skills, and a retrieved skill can be
         near-right but wrong. Both make recall a poor proxy.
 \end{itemize}
@@ -94,7 +91,7 @@ from the contribution list instead.}
 \paragraph{Para 3: what we do.}
 \begin{itemize}
   \item Research question in one sentence: how much of a selector's accuracy turns into agent task success, and
-        what about a skill carries the benefit?
+        which part of a skill produces the benefit?
   \item Setup in one sentence: SkillsBench tasks with curated skills give a perfect-selection upper bound. We embed
         them in 1K and 35K libraries of real community skills and run the same agent with each selector.
   \item Example to make it concrete (examples before generalities): crystallographic Wyckoff task. Without skills
@@ -116,7 +113,7 @@ from the contribution list instead.}
         (\S\ref{sec:full}), and a variable-$k$ Jev cutoff saves skills at no cost (\S\ref{sec:jev}).
 \end{enumerate}
 
-\paragraph{Para 5: headline numbers and the takeaway.}
+\paragraph{Para 5: main numbers and the takeaway.}
 \begin{itemize}
   \item None 0.29, oracle 0.54, selectors 0.45--0.51.
   \item Key skill alone 0.63, generic 0.30, wrong 0.19, none 0.10 (20-task subset).
@@ -131,7 +128,7 @@ that we answer. End each paragraph with the gap, so the section leads into Data.
 
 \paragraph{Agent skills and skill benchmarks.}
 \begin{itemize}
-  \item Agent Skills format; SkillsBench measures skill benefit with curated skills given directly.
+  \item Agent Skills format. SkillsBench measures skill benefit with curated skills given directly.
         \citep{anthropic2025skills,li2026skillsbench}. SkillsBench reports curated skills add +16.6 points on
         average across 18 model--harness setups.
   \item Open question: SkillsBench hands the agent the right skills. What happens when a selector must find them
@@ -254,7 +251,7 @@ condition gets one line saying which question it answers. Implementation detail 
         as extra entries (named like a second copy), vs.\ the clean library.
   \item \textbf{Jev cutoff}: keep Jev picks with probability $\ge$0.05 (min 1) instead of a fixed 3.
   \item Table~\ref{tab:runs}: runs per condition. \todo{run-count table: DeepSeek 4,284 main + 168 controls +
-        858 follow-up (5,622 total); GLM-5.3 and Gemma 4 31B 156 each}
+        858 follow-up (5,622 total). GLM-5.3 and Gemma 4 31B 156 each}
 \end{itemize}
 
 \subsection{Metrics and statistics}
@@ -308,11 +305,11 @@ still fail? then two practical results. Open each subsection with its claim in o
   \item Claim: only curated skills help. Unrelated or related-but-not-curated skills give nothing.
   \item Random 3: 0.33 (+0.04, n.s.). Near-miss: 0.29 (+0.00), even though the agent opened one in 36\% of runs.
   \item Within-task randomized test from the degraded runs: having a curated skill adds +0.12 (1K: 79 tasks,
-        p = 0.002; 35K: 73 tasks, p = 0.006).
+        p = 0.002. 35K: 73 tasks, p = 0.006).
   \item Usually one key skill matters: best curated skill +0.23 vs second +0.10 (61 tasks).
         \src{results/insights.md \S2, \S7}
   \item This explains Fig.~\ref{fig:main}: selectors usually find the key skill even when they miss others.
-  \item Bridge: if one skill carries the gain, what about it matters? Its domain, its general docs, or its exact
+  \item Bridge: if one skill produces the gain, which part of it matters? Its domain, its general docs, or its exact
         details?
 \end{itemize}
 
@@ -403,7 +400,7 @@ still fail? then two practical results. Open each subsection with its claim in o
 \begin{itemize}
   \item GLM-5.3 \citep{glm53} and Gemma 4 31B \citep{gemma4}: 39-task subset, 1 run. Gemma opens skills in 38\% of runs, GLM in 98\% but times out 36\%.
         \src{results/model\_compare.md}
-  \item Caveat: subset chosen from DeepSeek's oracle wins. Treat as a pilot.
+  \item Caveat: subset chosen from tasks DeepSeek passed with the oracle. Treat as a pilot.
 \end{itemize}
 
 % ===========================================================================
@@ -413,7 +410,7 @@ weaknesses, surprises, implications.}
 \begin{itemize}
   \item Answer to the question: accuracy turns into success only partly, because success depends on one key skill
         being present, and selectors find it about two thirds of the time even at low recall.
-  \item Why recall is a weak proxy: it counts all curated skills equally, but one carries most of the gain, and
+  \item Why recall is a weak proxy: it counts all curated skills equally, but one produces most of the gain, and
         many misses fall on tasks whose outcome does not depend on skills.
   \item What the perturbations add: the gain is in exact details, so ``relevant'' is not enough. This is why near-miss
         and sibling skills give nothing.
@@ -475,7 +472,7 @@ weaknesses, surprises, implications.}
 \todo{harness, sandbox resources, selector prefixes, Jev prompts, cost accounting}
 
 \section{Per-condition and per-task results}
-\todo{full table from results/summary.md; selector pairwise tests; per-task perturbation table from
+\todo{full table from results/summary.md, selector pairwise tests, per-task perturbation table from
 results/followup.md}
 
 \section{Perturbed variants}
@@ -483,6 +480,6 @@ results/followup.md}
 and results/variant\_review.md}
 
 \section{Failure analysis}
-\todo{per-run table from results/failure\_analysis.md; wrong-run audit counts}
+\todo{per-run table from results/failure\_analysis.md, wrong-run audit counts}
 
 \end{document}
