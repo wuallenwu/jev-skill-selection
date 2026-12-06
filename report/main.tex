@@ -68,9 +68,9 @@
 \section{Introduction}
 \flow{About 0.9 page. Tell the whole story here, at high level, so a reader who stops after the intro still
 gets all three takeaways. No ``the rest of this paper is organised as'' paragraph. Forward-reference sections
-from the contribution list instead.}
+from the contribution list instead. Write the contribution list first. Everything else must back it up.}
 
-\paragraph{Para 1: context.}
+\paragraph{Agents select skills from large libraries.}
 \begin{itemize}
   \item Agents extend themselves with skills: a SKILL.md with instructions plus optional scripts, loaded on demand.
         \citep{anthropic2025skills}
@@ -78,7 +78,7 @@ from the contribution list instead.}
         \citep{skillsmp}
 \end{itemize}
 
-\paragraph{Para 2: the gap.}
+\paragraph{Retrieval accuracy is not task success.}
 \begin{itemize}
   \item Selectors are built and compared on retrieval metrics such as recall@k. \citep{cho2026skillret,skillrouter2026,shi2025toolret}
   \item The quantity users care about is task success. End-task results exist only for single pipelines
@@ -88,7 +88,7 @@ from the contribution list instead.}
         near-right but wrong. Both make recall a poor proxy.
 \end{itemize}
 
-\paragraph{Para 3: what we do.}
+\paragraph{Measuring selection against an oracle.}
 \begin{itemize}
   \item Research question in one sentence: how much of a selector's accuracy turns into agent task success, and
         which part of a skill produces the benefit?
@@ -99,7 +99,7 @@ from the contribution list instead.}
         changed, it fails 3/3 and the trajectory shows it used the changed call. \src{results/wrong\_audit.md}
 \end{itemize}
 
-\paragraph{Para 4: contributions (write this list first, everything else must back it up).}
+\paragraph{Contributions.}
 \begin{enumerate}
   \item A controlled measurement of selector accuracy vs.\ task success: 4 selectors, 2 library sizes, 84 tasks,
         with degraded-oracle curves (\S\ref{sec:main}).
@@ -113,7 +113,7 @@ from the contribution list instead.}
         (\S\ref{sec:full}), and a variable-$k$ Jev cutoff saves skills at no cost (\S\ref{sec:jev}).
 \end{enumerate}
 
-\paragraph{Para 5: main numbers and the takeaway.}
+\paragraph{Main findings.}
 \begin{itemize}
   \item None 0.29, oracle 0.54, selectors 0.45--0.51.
   \item Key skill alone 0.63, generic 0.30, wrong 0.19, none 0.10 (20-task subset).
@@ -162,7 +162,7 @@ that we answer. End each paragraph with the gap, so the section leads into Data.
         executable instructions instead of passages.
 \end{itemize}
 
-\paragraph{LLM rerankers.}
+\paragraph{LLM rerankers and choice models.}
 \begin{itemize}
   \item LLM listwise rerankers and choice models. Jev is one. \citep{sun2023rankgpt,typesafejev}
 \end{itemize}
