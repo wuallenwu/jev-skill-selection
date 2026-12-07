@@ -211,8 +211,8 @@ as follows:
         instruction and ranks skills by cosine similarity.
   \item \textbf{SKILLRET-Embedding-8B} \citep{cho2026skillret} is a Qwen3-Embedding model fine-tuned for skill
         search, used with its skill-search instruction.
-  \item \textbf{Jev} \citep{typesafejev} is an LLM choice model. On the 1K library it chooses within chunks of up to
-        255 skills and then makes a final choice among the chunk winners. On the 35K library it reranks the embedding
+  \item \textbf{Jev} \citep{typesafejev} is an LLM choice model. On the 1K library it chooses within chunks of 250
+        skills and then makes a final choice among the chunk winners. On the 35K library it reranks the embedding
         top 100, which contain 87\% of the curated skills. Each run uses one cached draw, and total Jev spend was
         capped at \$20.
 \end{itemize}
@@ -509,6 +509,10 @@ and we checked all results and text ourselves. \todo{confirm the AI-use wording}
 
 \appendix
 \section{Cost versus pass rate}
+\label{app:cost}
+Figure~\ref{fig:cost} compares the cost per run of each condition with its pass rate. All selectors cost about the
+same as running the agent without skills, since the agent dominates the cost, while listing the whole library costs
+about 5 times more per run and passes fewer tasks.
 \begin{figure}[h]
   \centering
   \includegraphics[width=\linewidth]{fig2_cost_vs_pass.pdf}
@@ -517,17 +521,177 @@ and we checked all results and text ourselves. \todo{confirm the AI-use wording}
 \end{figure}
 
 \section{Implementation details}
-\todo{harness, sandbox resources, selector prefixes, Jev prompts, cost accounting}
+\label{app:impl}
+% source: harness/run.py, harness/config.yaml, selection/offline_sweep.py, selection/jev.py
+We run DeepSeek V4 Flash (\texttt{deepseek-ai/DeepSeek-V4-Flash-0731}), GLM-5.3 and Gemma 4 31B through the SAIL API,
+and we compute LLM cost from the logged token counts and the provider's listed prices, which for DeepSeek are \$0.09
+per million input tokens and \$0.18 per million output tokens. Each run uses a Harbor Modal sandbox that reserves
+little CPU and memory and can use up to the limits that the task specifies, so that the sandbox bill follows actual
+usage. The sandbox itself times out after 4 hours, but every task first hits its own SkillsBench time limit. We
+normalize every skill so that the harness can read it, with an uppercase \texttt{SKILL.md}, LF line endings and a
+frontmatter that contains a name and a description.
 
-\section{Per-condition and per-task results}
-\todo{full table from results/summary.md, selector pairwise tests, per-task perturbation table from
-results/followup.md}
+BM25 uses the \texttt{rank-bm25} implementation of BM25Okapi with its default parameters. It indexes the name,
+description and full text of each skill, lowercased and split into word tokens, without stemming or stopword
+removal. The two embedding selectors embed the same text, truncated to 8,192 tokens, and embed the query with an
+instruction prefix. Qwen3-Embedding uses ``Given a web search query, retrieve relevant passages that answer the
+query'', and SKILLRET uses ``Given a skill search query, retrieve relevant skills that match the query''.
+
+Jev (version \texttt{jev-1.14.0}) answers choice questions and returns a probability for each option. On the 1K
+library we shuffle the skills, split them into chunks of 250, since a question allows at most 255 options, and ask
+``Which of these skills would most help an agent complete this task? Several may be relevant; rank by how directly
+each one helps.'' Each option shows the first 300 characters of the skill's description. The best skills from each
+chunk, 20 in total, go to a final question that asks ``Which of these skills would most help an agent complete this
+task? Read what each one actually does, not just its name.'' and shows each finalist's description and the first 700
+characters of its body. On the 35K library the 100 embedding candidates form a single chunk. We draw 3 times per task
+and library size with different shuffles, and run $i$ of each task uses draw $i$. Jev costs \$0.042 per million input
+tokens, and its total cost was about \$1.
+
+\section{Additional results}
+\label{app:results}
+\begin{table}[h]
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrr}
+    \toprule
+    Pair & 1K $\Delta$, p & 35K $\Delta$, p \\
+    \midrule
+    Jev $-$ Qwen3-Emb & $+$0.00, 1.00 & $-$0.02, 0.56 \\
+    Jev $-$ BM25 & $+$0.05, 0.19 & $+$0.02, 0.60 \\
+    Jev $-$ SKILLRET & $+$0.00, 1.00 & $+$0.00, 1.00 \\
+    Qwen3-Emb $-$ BM25 & $+$0.04, 0.32 & $+$0.05, 0.16 \\
+    Qwen3-Emb $-$ SKILLRET & $+$0.00, 1.00 & $+$0.03, 0.42 \\
+    BM25 $-$ SKILLRET & $-$0.04, 0.23 & $-$0.02, 0.68 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Paired differences in pass rate between selectors over 84 tasks.}
+  \label{tab:pairs}
+\end{table}
+Table~\ref{tab:pairs} gives the paired differences between selectors, and no difference is significant.
+Table~\ref{tab:pertask} gives the pass rate of every condition on each of the 20 perturbation tasks. The per-task
+results show why we report the valid 16 tasks separately, since the invalid wrong variants of sec-financial-report
+and dapt-intrusion-detection fail for reasons unrelated to the agent following a wrong detail, while those of
+energy-market-pricing and exoplanet-detection-period pass.
+
+\begin{table*}[t]
+  \centering\footnotesize\setlength{\tabcolsep}{3.2pt}
+  \begin{tabular}{lcccccccccc}
+    \toprule
+    Task & None & Oracle & Key & Key+W & Wrong & Wrong+W & Generic & Sibling & Emb. & Emb.+wrong \\
+    \midrule
+    earthquake-plate-calculation & 0.00 & 1.00 & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 & 0.00 & 1.00 & 1.00 \\
+    llm-prefix-cache-replay & 0.00 & 1.00 & 1.00 & 0.33 & 1.00 & 1.00 & 0.00 & 0.00 & 1.00 & 1.00 \\
+    crystallographic-wyckoff & 0.00 & 0.67 & 1.00 & 0.67 & 0.00 & 0.00 & 0.33 & 0.00 & 0.67 & 1.00 \\
+    dapt-intrusion-detection$^*$ & 0.00 & 0.67 & 0.33 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.33 & 0.67 \\
+    lab-unit-harmonization & 0.00 & 1.00 & 0.67 & 1.00 & 1.00 & 1.00 & 0.00 & 0.00 & 0.67 & 1.00 \\
+    sec-financial-report$^*$ & 0.00 & 1.00 & 1.00 & 0.67 & 0.00 & 0.00 & 0.00 & 0.00 & 1.00 & 1.00 \\
+    threejs-structure-parser & 0.00 & 1.00 & 0.33 & 0.67 & 0.00 & 0.00 & 0.00 & 0.00 & 0.67 & 1.00 \\
+    radar-vital-signs & 0.00 & 1.00 & 1.00 & 1.00 & 0.67 & 0.67 & 0.00 & 0.00 & 0.67 & 1.00 \\
+    energy-market-pricing$^*$ & 0.33 & 0.67 & 0.67 & 0.33 & 0.67 & 0.67 & 0.67 & 0.00 & 0.67 & 1.00 \\
+    manufacturing-equipment & 0.00 & 0.33 & 1.00 & 0.67 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.33 \\
+    mario-coin-counting & 0.00 & 1.00 & 0.33 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+    latex-formula-extraction & 0.00 & 1.00 & 0.33 & 1.00 & 0.00 & 0.00 & 1.00 & 0.00 & 0.67 & 0.33 \\
+    react-performance-debugging & 0.00 & 0.67 & 0.33 & 0.00 & 0.00 & 0.00 & 0.33 & 0.33 & 1.00 & 0.67 \\
+    syzkaller-ppdev-syzlang & 0.67 & 1.00 & 0.67 & 0.00 & 0.33 & 0.00 & 1.00 & 0.67 & 0.67 & 1.00 \\
+    jpg-ocr-stat & 0.00 & 0.67 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.33 & 0.00 \\
+    exoplanet-detection-period$^*$ & 0.00 & 1.00 & 0.33 & 1.00 & 1.00 & 0.67 & 1.00 & 1.00 & 0.67 & 1.00 \\
+    paper-anonymizer & 0.00 & 0.67 & 0.33 & 0.33 & 0.00 & 0.00 & 0.00 & 0.00 & 0.33 & 0.00 \\
+    data-to-d3 & 0.00 & 0.67 & 0.67 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.67 & 0.00 \\
+    gravitational-wave-detection & 0.67 & 0.67 & 0.67 & 0.33 & 0.00 & 0.00 & 0.67 & 0.67 & 0.33 & 0.67 \\
+    invoice-fraud-detection & 0.33 & 1.00 & 1.00 & 0.33 & 0.00 & 0.33 & 1.00 & 0.33 & 0.33 & 0.33 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Pass rate per task on the 20 perturbation tasks, 3 runs each. W is the warning note, and Emb.\ is the
+  embedding top 3 from the 35K library without and with the wrong copies. Tasks marked $^*$ are excluded from the
+  valid 16.}
+  \label{tab:pertask}
+\end{table*}
 
 \section{Perturbed variants}
-\todo{per task: key skill, what the tests check, the wrong edit, review verdict. From data/perturbed/*/NOTES.md
-and results/variant\_review.md}
+\label{app:variants}
+% source: data/perturbed/keys.json, results/variant_review.md, results/wrong_audit.md
+Table~\ref{tab:variants} lists the key skill of each task, the edit in its wrong variant, and the review verdicts for
+the wrong and generic variants. The review compared each variant with the original key skill, searched it for the
+details that each task's tests check, and read the task instruction where the verdict depended on it. A variant is
+valid when it does what its condition claims, weak when it is usable but flawed, and invalid when it does not test
+what its condition claims. The review judged the energy-market-pricing wrong variant as weak, and we excluded it after
+the wrong-run audit showed that dropping baseMVA only rescales the angles and leaves the flows unchanged. Two of the
+weak generic variants, radar-vital-signs and gravitational-wave-detection, kept the key value in their description,
+so we fixed them and reran them before the follow-up analysis. All sibling variants were judged valid except
+syzkaller-ppdev-syzlang and exoplanet-detection-period, whose siblings teach the same conventions or method that the
+tests check.
+
+\begin{table*}[t]
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lp{2.9cm}p{5.7cm}ll}
+    \toprule
+    Task & Key skill & Wrong edit & Wrong & Generic \\
+    \midrule
+    earthquake-plate-calculation & geospatial-analysis & CRS changed from EPSG:4087 to EPSG:3857 & valid & valid \\
+    llm-prefix-cache-replay & prefix-cache-replay & Frequency reset when an entry is promoted to the main queue & weak & valid \\
+    crystallographic-wyckoff & pymatgen & Recommends \texttt{wyckoff\_symbols} with keys such as \texttt{4a} & valid & valid \\
+    dapt-intrusion-detection & pcap-analysis & Bidirectional flow count no longer halved, which matches the instruction's literal definition & invalid & valid \\
+    lab-unit-harmonization & lab-unit-harmonization & Creatinine factor changed from 0.0113 to 0.0884, while another row still gives the correct factor & weak & valid \\
+    sec-financial-report & 13f-analyzer & Adds missing commas, which fixes a real bug that the verifier depends on & invalid & valid \\
+    threejs-structure-parser & obj-exporter & Exports meshes in their local frame instead of applying the world matrix & valid & valid \\
+    radar-vital-signs & radar-vital-signs & Harmonic check inverted & valid & fixed \\
+    energy-market-pricing & dc-power-flow & baseMVA dropped from the flow formula, which only rescales the angles & excluded & valid \\
+    manufacturing-equipment & reflow-profile-compliance & ``Both endpoints'' changed to ``at least one endpoint'' & valid & valid \\
+    mario-coin-counting & object-counter & Match threshold changed from 0.9 to 0.75 & valid & valid \\
+    latex-formula-extraction & marker & Adds a step that rewrites \texttt{\textbackslash left}, \texttt{\textbackslash right} and \texttt{\textbackslash text} & valid & invalid \\
+    react-performance-debugging & browser-testing & Module-level caching instead of \texttt{Promise.all} & valid & valid \\
+    syzkaller-ppdev-syzlang & syzlang-ioctl-basics & Pointer directions inverted & valid & invalid \\
+    jpg-ocr-stat & xlsx & Compares typed values instead of strings & weak & invalid \\
+    exoplanet-detection-period & box-least-squares & Advises against detrending, which works on this light curve & invalid & valid \\
+    paper-anonymizer & academic-pdf-redaction & Redacts on all pages, including self-citations in the references & valid & valid \\
+    data-to-d3 & d3-visualization & Tooltip toggles an inline style instead of the \texttt{.visible} class & valid & valid \\
+    gravitational-wave-detection & matched-filtering & Low-frequency cutoff changed from 20 to 35 Hz & valid & fixed \\
+    invoice-fraud-detection & fuzzy-match & Match cutoff changed from 0.6 to 0.95 and name normalization removed & valid & invalid \\
+    \bottomrule
+  \end{tabular}
+  \caption{Key skills, wrong edits and review verdicts for the 20 perturbation tasks.}
+  \label{tab:variants}
+\end{table*}
 
 \section{Failure analysis}
-\todo{per-run table from results/failure\_analysis.md, wrong-run audit counts}
+\label{app:failures}
+% source: results/failure_analysis.md, results/wrong_audit.md
+We read 30 DeepSeek trajectories by hand, one run per task, and analyzed 29 of them, since one passing run could not
+be downloaded. The sample contains 21 failures and 8 passes from several conditions, and a Claude subagent labelled
+each run from its trajectory and verifier output, after which we checked five of the labels against the raw files.
+Table~\ref{tab:failures} gives the main cause of each failure. Among the passing runs, three imported or ran the
+skill's code, three were solvable without any skill, two used the skill as background, and at least four checked
+their output with the task's own tools before finishing.
+
+\begin{table}[h]
+  \centering\small
+  \begin{tabular}{p{5.6cm}r}
+    \toprule
+    Main cause of failure & Runs \\
+    \midrule
+    Stuck in a search or debugging loop until timeout & 5 \\
+    Read the curated skill but misapplied the checked detail & 4 \\
+    Misread the task, so no skill would help & 4 \\
+    Followed the skill, but its defaults did not fit & 2 \\
+    The selector left out the skill with the needed detail & 2 \\
+    Ignored the curated skill & 1 \\
+    Followed a near-miss skill & 1 \\
+    Left a server running on the test port & 1 \\
+    Wrong output format & 1 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Main cause of failure in 21 hand-read runs.}
+  \label{tab:failures}
+\end{table}
+
+We also audited all 60 runs with the wrong variant, and we marked a run as adopting the wrong detail only when its
+code or messages contained it. In 29 runs the agent adopted the detail and failed because of it, and in 7 it adopted
+the detail and still passed, because the edit did not change the verified output on energy-market-pricing,
+llm-prefix-cache-replay and radar-vital-signs. In 6 runs it adopted the detail and failed for another reason. In 7
+runs it did not adopt the detail and passed, which happened on lab-unit-harmonization, where the skill contradicts
+itself, and on exoplanet-detection-period and syzkaller-ppdev-syzlang, where the task instruction states the correct
+behavior. The remaining 11 runs did not adopt the detail and failed for other reasons, mostly on tasks where the
+agent barely opened the skill. Two runs that passed every verifier test were counted as failures because the agent
+hit its time limit.
+
 
 \end{document}
