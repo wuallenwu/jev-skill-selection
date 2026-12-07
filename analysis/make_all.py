@@ -23,9 +23,6 @@ SELECTORS = ["jev", "embedding", "bm25", "skillret", "full-list"]
 COLOR = dict(zip(SELECTORS, ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]))  # validated, slots 1-5
 LABEL = {"jev": "Jev", "embedding": "Qwen3-Emb", "bm25": "BM25", "skillret": "SKILLRET", "full-list": "Full list",
          "degraded-0": "Random 3 (placebo)", "nearmiss": "Near-miss (emb. minus curated)"}
-# label offsets (points) for the crowded 1K cluster in Fig 1
-OFFSET = {("jev", "1k"): (14, 24), ("skillret", "1k"): (16, 6), ("embedding", "1k"): (-70, 20), ("bm25", "1k"): (8, -12),
-          ("jev", "35k"): (8, -2), ("skillret", "35k"): (-72, -8), ("embedding", "35k"): (-82, 10), ("bm25", "35k"): (-58, -4)}
 INK, INK2, MUTED, GRID, AXIS = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
 
 
@@ -180,17 +177,15 @@ def figures(summary, rows):
             r = by[(s, z)]
             ax.errorbar(r["recall"], r["pass"], yerr=[[r["pass"] - r["ci_lo"]], [r["ci_hi"] - r["pass"]]], fmt=marker[z], ms=8,
                         color=COLOR[s], mec="#fcfcfb", mew=2, ecolor=COLOR[s], elinewidth=1, alpha=0.9, capsize=0, zorder=4)
-            dx, dy = OFFSET.get((s, z), (7, 4))
-            ax.annotate(f"{LABEL[s]} {z.upper()}", (r["recall"], r["pass"]), xytext=(dx, dy), textcoords="offset points",
-                        color=INK2, fontsize=8, arrowprops=dict(arrowstyle="-", color=AXIS, lw=0.6) if abs(dx) + abs(dy) > 14 else None)
+            if s == "full-list":  # selectors are identified by the legend; labels in the cluster overlapped
+                ax.annotate("Full list", (r["recall"], r["pass"]), xytext=(8, -4), textcoords="offset points", color=INK2, fontsize=8)
     for s in SELECTORS:
         ax.plot([], [], "s", color=COLOR[s], label=LABEL[s])
     ax.plot([], [], "o", color=INK2, label="1K library")
     ax.plot([], [], "^", color=INK2, label="35K library")
-    style(ax, "Selection accuracy (recall of curated skills in the 3 given; full list: in those opened)", "Task pass rate")
+    style(ax, "Recall of curated skills", "Task pass rate")
     ax.set_xlim(-0.03, 1.08)
     ax.legend(frameon=False, fontsize=7, loc="lower right", labelcolor=INK2, ncol=2)
-    ax.set_title("Pass rate vs. selection accuracy (DeepSeek V4 Flash, 84 tasks, 95% CI)", color=INK, fontsize=10, loc="left")
     fig.tight_layout()
     for ext in ("png", "pdf"):  # pdf = vector, for the poster
         fig.savefig(FIGS / f"fig1_accuracy_vs_pass.{ext}", facecolor="#fcfcfb")

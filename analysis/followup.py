@@ -88,7 +88,7 @@ print("\n".join(out))
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from analysis.make_all import style, INK, INK2, MUTED, COLOR, FIGS  # noqa: E402
-F = [("none (fresh)", "No skills"), ("key-sibling", "Sibling (neighbouring skill)"), ("key-wrong", "Wrong (one checked detail changed)"),
+F = [("none (fresh)", "No skills"), ("key-sibling", "Sibling (neighboring skill)"), ("key-wrong", "Wrong (one checked detail changed)"),
      ("key-wrong-warn", "Wrong + warning note"), ("key-generic", "Generic (task recipe removed)"),
      ("key-only-warn", "Key skill + warning note"), ("key-only", "Key skill"), ("oracle (fresh)", "All curated skills")]
 fig, ax = plt.subplots(figsize=(7, 3.6), dpi=200)

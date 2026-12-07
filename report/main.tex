@@ -20,7 +20,7 @@
 
 \graphicspath{{figs/}{../results/figs/}}
 
-\title{Good-Enough Skill Selection is Good Enough: \\
+\title{Good-Enough Skill Selection Is Good Enough: \\
 Skill Selectors Nearly Match Perfect Retrieval in Agent Task Success}
 
 \author{Allen Wu \\
@@ -40,7 +40,7 @@ Skill Selectors Nearly Match Perfect Retrieval in Agent Task Success}
 %  Three things every reader should remember:
 %   1. Off-the-shelf selectors close 64--86% of the gap to perfect selection. Learned ones are within 4--6 points
 %      of the oracle (n.s.) despite recall@3 of only 0.56--0.75.
-%   2. The benefit comes from the task-specific content of one key skill. A neighbouring skill gives nothing, a generic
+%   2. The benefit comes from the task-specific content of one key skill. A neighboring skill gives nothing, a generic
 %      version gives about a third of it, and a copy with one wrong detail erases it because the agent follows it.
 %   3. Near-duplicate wrong skills in the library did no measurable harm when the real skill was retrieved too.
 %      So the risk is skill correctness and skill use, not ranking.
@@ -52,9 +52,9 @@ Agents load skills from public libraries with tens of thousands of entries, so a
 task. Selectors are evaluated on retrieval accuracy, but it is not known how much of this accuracy turns into task
 success. We run DeepSeek V4 Flash on 84 SkillsBench tasks with four selectors over libraries of 1K and 35K skills, and
 compare them against no-skill, oracle, degraded-oracle and placebo conditions in about 5,600 agent runs. We find that
-selectors close 64--86\% of the gap between no skills and the oracle, and that learned selectors are within 4--6
-points of the oracle even though they retrieve only 56--75\% of the curated skills. On 20 tasks with edited versions
-of the most important skill, a generic version keeps about a third of the benefit, while a neighbouring skill and a
+selectors close 64--86\% of the gap between no skills and the oracle, and that learned selectors trail the oracle by 4--6
+points, a gap we could not detect statistically, even though they retrieve only 56--75\% of the curated skills. On 20 tasks with edited versions
+of the most important skill, a generic version keeps at most a third of the benefit, while a neighboring skill and a
 version with one wrong detail keep none of it, because the agent follows the wrong detail. Adding the wrong versions
 to the library did not lower task success, since the real skill was usually retrieved as well. Our results suggest
 that cheap selection is good enough, and that effort is better spent on skill correctness and skill use.
@@ -166,7 +166,8 @@ The 84 tasks have 199 curated skills, with 2--3 per task. Distractors come from 
 \citep{skillsmp}. We remove copies of curated skills by comparing the content hash, repository link and directory
 name, remove 61 near-duplicates that share a name with a curated skill and have a text similarity of 0.8 or higher, and drop broken entries, leaving 31,869
 distractors. The 1K library contains the 199 curated skills and 801 sampled distractors (seed 0), and the 35K library
-contains all 32,068 skills. For consistency, we normalize the SKILL.md filename case, line endings and frontmatter,
+contains all 32,068 skills. We call it the 35K library after the roughly 35K skills in the SkillsMP crawl that
+we start from. For consistency, we normalize the SKILL.md filename case, line endings and frontmatter,
 since the agent harness otherwise skips some skills.
 
 \subsection{Perturbed key-skill subset}
@@ -181,14 +182,15 @@ the detail they check:
         a threshold or a function. The name and description stay the same, and nothing hints that it is wrong.
   \item \textbf{generic}: the task-specific recipe, files, thresholds and scripts are removed, and the general tool
         documentation is kept.
-  \item \textbf{sibling}: a new skill for a neighbouring problem in the same domain, with an overlapping name and
+  \item \textbf{sibling}: a new skill for a neighboring problem in the same domain, with an overlapping name and
         description, providing none of the checked knowledge.
   \item \textbf{warning}: one line added at the top, saying that community skills can contain mistakes and should be
         checked.
 \end{itemize}
 The variants were generated with Claude Opus 5.5 in Claude Code on medium effort according to the spec, and then
-independently reviewed. The review and a later audit of the runs found 4 wrong variants invalid. For example, one ``wrong'' edit fixes a real bug
-that the verifier depends on. It also found 4 generic variants nearly identical to the original. We fixed 2 other
+reviewed by a separate Claude Code agent, after which we audited the runs of the wrong variants ourselves. The review
+and the audit found 4 wrong variants invalid. For example, one ``wrong'' edit fixes a real bug that the verifier
+depends on. The review also found 4 generic variants nearly identical to the original. We fixed 2 other
 generic variants before the follow-up runs, and we report results both with and without the invalid wrong variants.
 
 % ===========================================================================
@@ -208,7 +210,8 @@ as follows:
   \item \textbf{BM25} \citep{robertson2009bm25} scores the name, description and full SKILL.md text by keyword
         overlap with the query.
   \item \textbf{Qwen3-Embedding-8B} \citep{zhang2025qwen3emb} embeds the query with a general web-search
-        instruction and ranks skills by cosine similarity.
+        instruction and ranks skills by cosine similarity. We also call it the embedding selector, and it provides the
+        candidates for near-miss, the confounder test and Jev at 35K.
   \item \textbf{SKILLRET-Embedding-8B} \citep{cho2026skillret} is a Qwen3-Embedding model fine-tuned for skill
         search, used with its skill-search instruction.
   \item \textbf{Jev} \citep{typesafejev} is an LLM choice model. On the 1K library it chooses within chunks of 250
@@ -257,7 +260,8 @@ Table~\ref{tab:runs} lists the runs per condition.
     Total & & 5,622 \\
     \bottomrule
   \end{tabular}
-  \caption{Agent runs per condition. All rows except the last model row use DeepSeek V4 Flash.}
+  \caption{Agent runs per condition. Perturbation has 8 conditions of 60 runs and 6 reruns of fixed generic
+  variants. GLM and Gemma ran none, oracle, Qwen3-Embedding and Jev at 1K. All other rows use DeepSeek V4 Flash.}
   \label{tab:runs}
 \end{table}
 
@@ -266,7 +270,7 @@ Task success is the verifier's pass or fail. Recall@3 is the fraction of a task'
 gap closed is (condition $-$ none) / (oracle $-$ none). We treat tasks as the unit of analysis, averaging the 3 runs
 of each task. For each comparison we compute paired differences over tasks, a two-sided sign-flip permutation test
 with 20,000 draws, and a 95\% bootstrap confidence interval over tasks. We also record whether the agent opened a
-SKILL.md file. We checked this logger by hand on 29 trajectories, and it misses about 15\% of reads. For the
+SKILL.md file. We checked this logger against the 29 trajectories of the failure analysis (\S\ref{sec:fail}), and it misses about 15\% of reads. For the
 confounder test, we also rank each variant against the key skill in the 35K library for every selector, without
 running the agent. Each DeepSeek run costs about \$0.05 in LLM calls. Across all runs, LLM calls cost \$390 by our
 logs, Jev cost \$1, and Modal cost \$328, of which \$254 was for agent sandboxes.
@@ -283,8 +287,9 @@ logs, Jev cost \$1, and Modal cost \$328, of which \$254 was for agent sandboxes
   \label{fig:main}
 \end{figure}
 % source: results/summary.md
-Our main result is that learned selectors reach a task pass rate within 4--6 points of the oracle, a difference that
-is not significant given the run-to-run variation of the agent. Table~\ref{tab:main} gives the pass rate, confidence
+Our main result is that learned selectors reach a task pass rate within 4--6 points of the oracle. These
+differences are not significant, but their 95\% confidence intervals extend to 0.10--0.13, so our design cannot rule
+out gaps of that size. Table~\ref{tab:main} gives the pass rate, confidence
 interval, gap closed, recall and cost for every condition. Without skills the agent passes 0.29 of tasks, and with all
 curated skills it passes 0.54. Qwen3-Embedding at 35K reaches 0.51, which closes 86\% of the gap, Jev at 1K reaches
 0.50 (83\%), SKILLRET reaches 0.48--0.50 and BM25 reaches 0.45--0.46 (64--67\%). The oracle is significantly better
@@ -298,8 +303,14 @@ selector and degraded runs, runs with some but not all of the curated skills pas
 is below or above 0.5, compared with 0.34 for runs with none of them and 0.54 for runs with all of them. At 35K, the
 selectors also miss curated skills more often on tasks where skills do not change the outcome. The two embedding
 selectors have recall of 0.65 on the 39 tasks where the oracle beats no skills by at least a third, and 0.48 on the
-other tasks. This raises the question of whether the gain comes from the curated skills themselves or from having any
-skills at all.
+other tasks.
+
+The gap is larger on the tasks that depend most on skills. On the 20 perturbation tasks (\S\ref{sec:data-perturb}),
+a fresh run of the oracle passes 0.83, while the selectors from the main runs pass 0.53--0.80. The oracle is
+significantly better than BM25 at both library sizes and than Jev at 1K, by 0.23--0.30, and better than the other
+selectors by 0.03--0.18, which is not significant. A fresh run of the embedding selector at 35K with the same skills
+passed only 0.58 instead of 0.80, and it timed out in 10 of 60 runs instead of 2, so results on this small subset also
+vary between runs.
 
 \begin{table*}[t]
   \centering\small
@@ -331,22 +342,21 @@ skills at all.
     Full list & 1K & 0.38 [0.30, 0.47] & 36\% & 0.58 & 71\% & 0.233 \\
     \bottomrule
   \end{tabular}
-  \caption{Main results for DeepSeek V4 Flash on 84 tasks. Random 3 and near-miss use one run per task.}
+  \caption{Main results for DeepSeek V4 Flash on 84 tasks. Random 3 and near-miss use one run per task. The
+  skill-open logger misses about 15\% of reads.}
   \label{tab:main}
 \end{table*}
 
 \subsection{The gain comes from the curated skills}
 \label{sec:curated}
 % source: results/insights.md sections 2 and 7
-We find that only the curated skills help, and that unrelated or merely related skills give no gain. Random 3 reaches
+Only the curated skills help, and unrelated or merely related skills give no gain. Random 3 reaches
 0.33, which is 0.04 above no skills and not significant, and near-miss reaches 0.29, no change from no skills, even
 though the agent opened one of its skills in 36\% of runs. The degraded runs also give a within-task randomized test,
 since they swap curated skills in at random. Comparing runs of the same task with and without a curated skill, having
 one adds 0.12 to the pass rate at both library sizes (1K: 79 tasks, p = 0.002, 35K: 73 tasks, p = 0.006). The gain is
 also concentrated in one skill. Across 61 tasks with enough degraded runs to estimate the effect of each skill, the
-most useful curated skill adds 0.23 to the pass rate and the second adds 0.10. If one skill produces most of the
-gain, the next question is which part of it matters, whether its domain, its general documentation or its exact
-details.
+most useful curated skill adds 0.23 to the pass rate and the second adds 0.10.
 
 \subsection{What part of the key skill matters}
 \label{sec:perturb}
@@ -362,13 +372,16 @@ the benefit, and changing one of them loses all of it. Table~\ref{tab:perturb} a
 pass rate for each version. The key skill alone reaches 0.63, compared with 0.10 for no skills (difference 0.53,
 p $<$ 0.001). All curated skills reach 0.83, so the other curated skills add 0.20 (p = 0.04), and the key skill alone
 gives most of the gain but not all of it. The sibling skill reaches 0.15, which is 0.05 above no skills and not
-significant, matching the near-miss result with a much closer skill. The generic skill reaches 0.30. It keeps about a
-third of the gain (0.20 above no skills, p = 0.01) and loses the rest (0.33 below the key skill, p = 0.02). Since 4
-generic variants are nearly identical to the original, 0.30 is an upper bound.
+significant, matching the near-miss result with a much closer skill. On the 18 tasks with valid siblings, sibling and
+no skills both reach 0.07. The generic skill reaches 0.30, which is 0.20 above no skills (p = 0.01) and 0.33 below
+the key skill (p = 0.02). However, 4 generic variants are nearly identical to the original. On the 16 tasks with valid
+generic variants, the generic skill reaches 0.19 against 0.06 for no skills (p = 0.12) and is 0.48 below the key skill
+(p = 0.004), so it keeps at most a third of the gain.
 
 The wrong skill removes the benefit entirely. On the 16 tasks with valid wrong variants, it reaches 0.19 against 0.65
 for the key skill (difference 0.46, p = 0.002), and it is not distinguishable from no skills (0.08 above, p = 0.59).
-Including all 20 tasks gives the same result (difference 0.40, p = 0.002). We audited all 60 wrong runs to check that
+Including all 20 tasks gives the same result (difference 0.40, p = 0.002). On two of the valid tasks the wrong edit
+did not change the verified output, and excluding them as well lowers the wrong skill to 0.10. We audited all 60 wrong runs to check that
 the failures come from the changed detail. When the agent read the changed detail, it adopted it in 42 of 55 runs, and
 29 runs failed because of it. It rejected the detail only on the lab-unit task, where the skill contradicted itself,
 and it ignored the detail when the task instruction stated the correct behavior. For example, on the earthquake task
@@ -376,10 +389,8 @@ the wrong skill changes the CRS from EPSG:4087 to EPSG:3857, and all 3 runs used
 instead of 3,878 km.
 
 A warning does not help either. The wrong skill with the warning reaches 0.19, the same as without it (p = 1.0). On
-the correct skill, the warning lowered the pass rate from 0.63 to 0.47 (p = 0.12). This is not significant, but it
-suggests that a generic warning does not make the agent check details and may make it doubt good skills. A wrong
-skill is therefore harmful when it is the only skill, which raises the question of whether a selector would pick it
-over the real one.
+the correct skill, the pass rate with the warning was 0.47 instead of 0.63, a difference that is not significant
+(p = 0.12).
 
 \begin{table}[t]
   \centering\small\setlength{\tabcolsep}{4pt}
@@ -405,26 +416,25 @@ over the real one.
 \subsection{Close confounders in the library}
 \label{sec:confound}
 % source: results/confounder_rank.csv, results/followup.md
-We find that selectors cannot tell a wrong copy from the real skill, but this did not hurt the agent because both
-were usually retrieved. Without running the agent, the wrong copy ranked above the key skill in 10 of 20 tasks for
+Selectors cannot tell a wrong copy from the real skill, but this did not measurably lower task success, because
+both were usually retrieved. Without running the agent, the wrong copy ranked above the key skill in 10 of 20 tasks for
 both embedding selectors, which is what chance would give for an edit of one detail, and in 14 of 20 for BM25.
 Sibling skills ranked above the key skill in only 2--3 of 20 tasks, and generic variants ranked below it in most
 tasks. With the wrong copies added to the 35K library, the embedding top 3 contained a wrong copy in 15 of 20 tasks,
 ranked first in 4, and still contained the real key skill in 15 of 20. The pass rate was 0.65, compared with 0.58
-for the clean library (p = 0.49). The only task where the top 3 held the wrong copy but not the key skill was the
+for the clean library in the same batch of runs (p = 0.49). The only task where the top 3 held the wrong copy but not the key skill was the
 Mario coin-counting task, which failed with both libraries. We did not log which of the two copies the agent opened,
-so we cannot say whether the agent preferred the real skill or recovered from the wrong one. Retrieval mistakes are
-therefore not the main cause of failure, which leads to the question of what is.
+so we cannot say whether the agent preferred the real skill or recovered from the wrong one.
 
 \subsection{Why agents fail with the right skills}
 \label{sec:fail}
 % source: results/failure_analysis.md, results/insights.md section 6
-Even with all curated skills, the agent fails 46\% of tasks, and the cause is how skills are used rather than which
-skills are selected. We read 29 trajectories from several conditions by hand, 21 failures and 8 passes, and found
-that failures come from debugging loops, misapplied skill details, misread tasks, skill defaults that do not fit the
-task, and a missing key skill. Passing runs import the skill's code, and at least half of them check their output
-before finishing. Additionally, we find substantial run-to-run variance. With identical skills, 23--38\% of tasks
-pass in some of their 3 runs and fail in others. This sample was chosen by hand, so it does not estimate how often
+Even with all curated skills, the agent fails 46\% of tasks, so many failures do not come from selection. We
+analyzed 29 trajectories from several conditions, 21 failures and 8 passes. A Claude Code agent labeled each run from
+its trajectory and verifier output, and we checked five of the labels against the raw files. Failures come from debugging loops, misapplied skill details, misread tasks, skill defaults that do not fit the
+task, and a missing key skill. Three of the eight passing runs imported or ran the skill's code, and at least four
+checked their output before finishing. Additionally, we find substantial run-to-run variance. With identical skills, 23--38\% of tasks
+pass in some of their 3 runs and fail in others. The sample was chosen by hand, so it does not estimate how often
 each failure occurs, and should rather serve as an analysis of common failure modes.
 
 \subsection{Listing the whole library is worse}
@@ -448,8 +458,8 @@ gives fewer skills at no measurable cost.
 % source: results/model_compare.md
 We ran GLM-5.3 \citep{glm53} and Gemma 4 31B \citep{gemma4} once on a 39-task subset to check whether skill use
 depends on the model. Gemma opens skills in 38\% of runs, while GLM opens them in 98\% of runs but times out in 36\%.
-The subset was chosen from tasks DeepSeek passed with the oracle, so these results are a pilot rather than a
-comparison.
+The subset is the same 39 tasks as in \S\ref{sec:main}, where DeepSeek with the oracle beats no skills by at
+least a third, so these results are only a pilot.
 
 % ===========================================================================
 \section{Discussion}
@@ -459,8 +469,8 @@ selector strength, since it counts all curated skills as equal. We find addition
 details in the skills, so finding relevant skills alone is insufficient, which is why near-miss and sibling skills
 give no gain.
 
-Two results surprised us. We did not expect the agent to follow a confident wrong detail so consistently, or a
-warning to leave this unchanged. We also did not expect wrong copies in the library to be harmless. Retrieving several
+We did not expect the agent to follow a confident wrong detail so consistently, or a
+warning to leave this unchanged. We also did not expect wrong copies in the library to have no measurable effect. Retrieving several
 candidates may protect agents, but we did not test a library that contains only the wrong version.
 
 This suggests that for people building end-to-end agentic workflows, off-the-shelf embedding selectors at top 3 are
@@ -473,8 +483,8 @@ exists rather than how often it occurs.
 
 % ===========================================================================
 \section{Conclusion and Future Work}
-For agents that use skills, good-enough skill selection is cheap and effective, and the loss from imperfect selection
-is small compared with the effect of incorrect skill content. Further work might repeat this experiment with stronger
+For agents that use skills, good-enough skill selection is cheap and effective on average, while a single wrong
+detail in the key skill removes its benefit entirely. Further work might repeat this experiment with stronger
 agents to identify whether frontier agents can detect and overcome weak or wrong skills. We might also test skill
 selection in libraries where no correct version of a skill exists, analyze how agents verify skills within the agent
 loop, and use benchmarks with a broader range of tasks across different fields.
@@ -496,7 +506,7 @@ skill-open logger misses about 15\% of reads.
 Skills are third-party code and instructions that agents execute. Our wrong-variant result shows that agents follow
 confident errors, so a malicious or careless skill can steer an agent, which is a supply-chain and prompt-injection
 risk for public skill libraries. We safeguarded agent runs by running each one in an isolated Modal sandbox with no
-access to our accounts. The perturbed variants are deliberately wrong, so they must only be released with labelling
+access to our accounts. The perturbed variants are deliberately wrong, so they must only be released with labeling
 that says so. Our experiments do not use personal data. SkillsBench and Harbor are released under the Apache 2.0
 license. The SkillsMP skills come from public GitHub repositories with their own licenses, which we did not check one
 by one, so we use them only for research. We used Claude Code to help write the code, generate and review the
@@ -621,7 +631,8 @@ the wrong and generic variants. The review compared each variant with the origin
 details that each task's tests check, and read the task instruction where the verdict depended on it. A variant is
 valid when it does what its condition claims, weak when it is usable but flawed, and invalid when it does not test
 what its condition claims. The review judged the energy-market-pricing wrong variant as weak, and we excluded it after
-the wrong-run audit showed that dropping baseMVA only rescales the angles and leaves the flows unchanged. Two of the
+the wrong-run audit showed that dropping baseMVA only rescales the angles and leaves the flows unchanged. The wrong edits of llm-prefix-cache-replay and radar-vital-signs also left the
+verified output unchanged, since the agent adopted them and still passed, but we kept these tasks in the valid 16. Two of the
 weak generic variants, radar-vital-signs and gravitational-wave-detection, kept the key value in their description,
 so we fixed them and reran them before the follow-up analysis. All sibling variants were judged valid except
 syzkaller-ppdev-syzlang and exoplanet-detection-period, whose siblings teach the same conventions or method that the
@@ -663,7 +674,7 @@ tests check.
 \label{app:failures}
 % source: results/failure_analysis.md, results/wrong_audit.md
 We read 30 DeepSeek trajectories by hand, one run per task, and analyzed 29 of them, since one passing run could not
-be downloaded. The sample contains 21 failures and 8 passes from several conditions, and a Claude subagent labelled
+be downloaded. The sample contains 21 failures and 8 passes from several conditions, and a Claude subagent labeled
 each run from its trajectory and verifier output, after which we checked five of the labels against the raw files.
 Table~\ref{tab:failures} gives the main cause of each failure. Among the passing runs, three imported or ran the
 skill's code, three were solvable without any skill, two used the skill as background, and at least four checked
