@@ -518,8 +518,8 @@ text ourselves and take responsibility for all of it.
 Allen Wu was responsible for the main experiment. He implemented the agent harness, the skill libraries and the
 selectors, and ran and analyzed the selector, oracle, degraded-oracle and full-list conditions
 (\S\ref{sec:main}--\ref{sec:curated}, \S\ref{sec:full}). Daniel Guo was responsible for the side experiments. He built
-the perturbed key skills and ran and analyzed the perturbation, confounder, Jev cutoff and other-model experiments
-(\S\ref{sec:perturb}, \S\ref{sec:confound}, \S\ref{sec:jev}). Both authors contributed equally to the poster and the
+the perturbed key skills, ran and analyzed the perturbation, confounder, Jev cutoff and other-model experiments, and
+did the failure analysis (\S\ref{sec:perturb}--\ref{sec:fail}, \S\ref{sec:jev}). Both authors contributed equally to the poster and the
 writing of this report.
 
 \bibliography{custom}
@@ -584,6 +584,27 @@ tokens, and its total cost was about \$1.
   \label{tab:pairs}
 \end{table}
 Table~\ref{tab:pairs} gives the paired differences between selectors, and no difference is significant.
+Table~\ref{tab:keyhit} gives how often each selector retrieves the key skill of a task, which we define as the curated
+skill whose presence most raised the pass rate in the degraded-oracle runs, or the only curated skill when a task has
+one. Each selector retrieves the key skill at about the same rate as its recall, so selectors do not find the key skill
+more often than the other curated skills.
+
+\begin{table}[h]
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccc}
+    \toprule
+     & \multicolumn{2}{c}{1K} & \multicolumn{2}{c}{35K} \\
+    Selector & Key skill & Recall & Key skill & Recall \\
+    \midrule
+    BM25 & 0.65 & 0.68 & 0.49 & 0.52 \\
+    Qwen3-Emb. & 0.71 & 0.73 & 0.55 & 0.57 \\
+    SKILLRET & 0.72 & 0.75 & 0.57 & 0.57 \\
+    Jev & 0.76 & 0.75 & 0.62 & 0.61 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Share of runs whose top 3 contains the key skill, and recall@3 on the same 83 tasks.}
+  \label{tab:keyhit}
+\end{table}
 Table~\ref{tab:pertask} gives the pass rate of every condition on each of the 20 perturbation tasks. The per-task
 results show why we report the valid 16 tasks separately, since the invalid wrong variants of sec-financial-report
 and dapt-intrusion-detection fail for reasons unrelated to the agent following a wrong detail, while those of
