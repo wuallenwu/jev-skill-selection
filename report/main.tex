@@ -9,6 +9,13 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+% Okabe-Ito colors, readable with color-vision deficiency
+\definecolor{okblue}{HTML}{0072B2}
+\definecolor{okverm}{HTML}{D55E00}
+\definecolor{okgreen}{HTML}{009E73}
+\definecolor{okorange}{HTML}{E69F00}
 
 % Writing scaffold. Delete every \todo, \flow and \src before submitting.
 \newcommand{\todo}[1]{{\color{red}\textbf{[TODO:} #1\textbf{]}}}
@@ -288,9 +295,10 @@ logs, of which GLM-5.3 accounts for \$93, Jev cost \$1, and Modal cost \$328, of
 \label{sec:main}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{fig1_accuracy_vs_pass.pdf}
-  \caption{Task pass rate versus recall@3 for each selector and the degraded oracle. For the full list, recall counts
-  the curated skills the agent opened.}
+  \input{fig_main.tex}
+  \caption{Task pass rate versus recall@3. Filled markers use the 1K library and open markers the 35K library.
+  Confidence intervals are in Table~\ref{tab:main}. For the full list, recall counts the curated skills the agent
+  opened.}
   \label{fig:main}
 \end{figure}
 % source: results/summary.md
@@ -371,8 +379,8 @@ most useful curated skill adds 0.23 to the pass rate and the second adds 0.10.
 \label{sec:perturb}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{fig4_perturbed.pdf}
-  \caption{Task pass rate with one version of the key skill (20 tasks).}
+  \input{fig_perturb.tex}
+  \caption{Task pass rate with one version of the key skill, with 95\% confidence intervals over 20 tasks.}
   \label{fig:perturb}
 \end{figure}
 % source: results/followup.md, results/wrong_audit.md

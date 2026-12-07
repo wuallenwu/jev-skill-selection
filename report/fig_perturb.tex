@@ -1,0 +1,36 @@
+% Perturbation figure: pass rate with one version of the key skill, 20 tasks x 3 runs, bootstrap 95% CI over tasks.
+% Data: analysis/followup.py (means and CIs printed for this figure).
+\begin{tikzpicture}
+\begin{axis}[
+  scale only axis, width=0.58\linewidth, height=4.2cm, clip=false,
+  xbar, bar width=7pt, xmin=0, xmax=1,
+  xlabel={Task pass rate}, xtick={0,0.2,0.4,0.6,0.8,1},
+  symbolic y coords={No skills,Sibling,Wrong,Wrong + warning,Generic,Key + warning,Key skill,All curated},
+  ytick={No skills,Sibling,Wrong,Wrong + warning,Generic,Key + warning,Key skill,All curated}, y dir=normal, enlarge y limits=0.08,
+  tick label style={font=\footnotesize}, label style={font=\footnotesize},
+  xmajorgrids, grid style={gray!20},
+  axis lines*=left, axis line style={gray!60}, ytick style={draw=none},
+  bar shift=0pt,
+]
+\addplot[fill=gray!45, draw=none, error bars/.cd, x dir=both, x explicit, error bar style={black, line width=0.6pt}] coordinates {
+  (0.100,No skills) += (0.100,0) -= (0.083,0)
+  (0.150,Sibling) += (0.133,0) -= (0.117,0)
+  (0.233,Wrong) += (0.183,0) -= (0.150,0)
+  (0.217,Wrong + warning) += (0.167,0) -= (0.150,0)
+  (0.300,Generic) += (0.183,0) -= (0.167,0)
+  (0.467,Key + warning) += (0.167,0) -= (0.167,0)
+  (0.833,All curated) += (0.083,0) -= (0.083,0)
+};
+\addplot[fill=okverm, draw=none, error bars/.cd, x dir=both, x explicit, error bar style={black, line width=0.6pt}] coordinates {
+  (0.633,Key skill) += (0.133,0) -= (0.133,0)
+};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.215,{No skills}) {0.10};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.298,{Sibling}) {0.15};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.432,{Wrong}) {0.23};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.398,{Wrong + warning}) {0.22};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.498,{Generic}) {0.30};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.648,{Key + warning}) {0.47};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.782,{Key skill}) {0.63};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.932,{All curated}) {0.83};
+\end{axis}
+\end{tikzpicture}
