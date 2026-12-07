@@ -1,36 +1,40 @@
 % Perturbation figure: pass rate with one version of the key skill, 20 tasks x 3 runs, bootstrap 95% CI over tasks.
-% Data: analysis/followup.py (means and CIs printed for this figure).
+% Data: analysis/followup.py (means and CIs printed for this figure). Dot = mean, line = 95% CI.
 \begin{tikzpicture}
 \begin{axis}[
-  scale only axis, width=0.58\linewidth, height=4.2cm, clip=false,
-  xbar, bar width=7pt, xmin=0, xmax=1,
-  xlabel={Task pass rate}, xtick={0,0.2,0.4,0.6,0.8,1},
-  symbolic y coords={No skills,Sibling,Wrong,Wrong + warning,Generic,Key + warning,Key skill,All curated},
-  ytick={No skills,Sibling,Wrong,Wrong + warning,Generic,Key + warning,Key skill,All curated}, y dir=normal, enlarge y limits=0.08,
+  scale only axis, width=0.62\linewidth, height=4.0cm, clip=false,
+  xmin=0, xmax=1.05, xlabel={Task pass rate},
+  xtick={0,0.2,0.4,0.6,0.8,1}, xticklabel style={/pgf/number format/.cd, fixed, fixed zerofill, precision=1},
+  ymin=0.5, ymax=8.5, ytick={1,...,8},
+  yticklabels={No skills,Sibling,Wrong,Wrong + warning,Generic,Key + warning,Key skill,All curated},
   tick label style={font=\footnotesize}, label style={font=\footnotesize},
   xmajorgrids, grid style={gray!20},
   axis lines*=left, axis line style={gray!60}, ytick style={draw=none},
-  bar shift=0pt,
 ]
-\addplot[fill=gray!45, draw=none, error bars/.cd, x dir=both, x explicit, error bar style={black, line width=0.6pt}] coordinates {
-  (0.100,No skills) += (0.100,0) -= (0.083,0)
-  (0.150,Sibling) += (0.133,0) -= (0.117,0)
-  (0.233,Wrong) += (0.183,0) -= (0.150,0)
-  (0.217,Wrong + warning) += (0.167,0) -= (0.150,0)
-  (0.300,Generic) += (0.183,0) -= (0.167,0)
-  (0.467,Key + warning) += (0.167,0) -= (0.167,0)
-  (0.833,All curated) += (0.083,0) -= (0.083,0)
-};
-\addplot[fill=okverm, draw=none, error bars/.cd, x dir=both, x explicit, error bar style={black, line width=0.6pt}] coordinates {
-  (0.633,Key skill) += (0.133,0) -= (0.133,0)
-};
-\node[font=\scriptsize, anchor=west] at (axis cs:0.215,{No skills}) {0.10};
-\node[font=\scriptsize, anchor=west] at (axis cs:0.298,{Sibling}) {0.15};
-\node[font=\scriptsize, anchor=west] at (axis cs:0.432,{Wrong}) {0.23};
-\node[font=\scriptsize, anchor=west] at (axis cs:0.398,{Wrong + warning}) {0.22};
-\node[font=\scriptsize, anchor=west] at (axis cs:0.498,{Generic}) {0.30};
-\node[font=\scriptsize, anchor=west] at (axis cs:0.648,{Key + warning}) {0.47};
-\node[font=\scriptsize, anchor=west] at (axis cs:0.782,{Key skill}) {0.63};
-\node[font=\scriptsize, anchor=west] at (axis cs:0.932,{All curated}) {0.83};
+% row: CI line, mean dot, label. Row 7 is the key skill.
+\draw[gray!60, line width=1.2pt] (axis cs:0.017,1) -- (axis cs:0.200,1);
+\fill[black] (axis cs:0.100,1) circle (2pt);
+\node[font=\scriptsize, anchor=west] at (axis cs:0.200,1) {0.10};
+\draw[gray!60, line width=1.2pt] (axis cs:0.033,2) -- (axis cs:0.283,2);
+\fill[black] (axis cs:0.150,2) circle (2pt);
+\node[font=\scriptsize, anchor=west] at (axis cs:0.283,2) {0.15};
+\draw[gray!60, line width=1.2pt] (axis cs:0.083,3) -- (axis cs:0.417,3);
+\fill[black] (axis cs:0.233,3) circle (2pt);
+\node[font=\scriptsize, anchor=west] at (axis cs:0.417,3) {0.23};
+\draw[gray!60, line width=1.2pt] (axis cs:0.067,4) -- (axis cs:0.383,4);
+\fill[black] (axis cs:0.217,4) circle (2pt);
+\node[font=\scriptsize, anchor=west] at (axis cs:0.383,4) {0.22};
+\draw[gray!60, line width=1.2pt] (axis cs:0.133,5) -- (axis cs:0.483,5);
+\fill[black] (axis cs:0.300,5) circle (2pt);
+\node[font=\scriptsize, anchor=west] at (axis cs:0.483,5) {0.30};
+\draw[gray!60, line width=1.2pt] (axis cs:0.300,6) -- (axis cs:0.633,6);
+\fill[black] (axis cs:0.467,6) circle (2pt);
+\node[font=\scriptsize, anchor=west] at (axis cs:0.633,6) {0.47};
+\draw[okverm!55, line width=1.2pt] (axis cs:0.500,7) -- (axis cs:0.767,7);
+\fill[okverm] (axis cs:0.633,7) circle (2.4pt);
+\node[font=\scriptsize, anchor=west] at (axis cs:0.767,7) {0.63};
+\draw[gray!60, line width=1.2pt] (axis cs:0.750,8) -- (axis cs:0.917,8);
+\fill[black] (axis cs:0.833,8) circle (2pt);
+\node[font=\scriptsize, anchor=west] at (axis cs:0.917,8) {0.83};
 \end{axis}
 \end{tikzpicture}

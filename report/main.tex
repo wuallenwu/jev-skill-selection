@@ -11,6 +11,8 @@
 \usepackage{xcolor}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+% put floats at the top of float-only pages instead of centering them
+\makeatletter\setlength{\@fptop}{0pt}\makeatother
 % Okabe-Ito colors, readable with color-vision deficiency
 \definecolor{okblue}{HTML}{0072B2}
 \definecolor{okverm}{HTML}{D55E00}
@@ -60,8 +62,8 @@ task. Selectors are evaluated on retrieval accuracy, but it is not known how muc
 success. We run DeepSeek V4 Flash on 84 SkillsBench tasks with four selectors over libraries of 1K and 35K skills, and
 compare them against no-skill, oracle, degraded-oracle and placebo conditions in about 5,600 agent runs. We find that
 selectors close 64--86\% of the gap between no skills and the oracle. Learned selectors trail the oracle by 4--6
-points, a gap we could not detect statistically, even though they retrieve only 56--75\% of the curated skills, where 3 skills can hold at most 91\%. On the
-20 tasks that depend most on skills, the gap ranges from 3 to 30 points across selectors. On these tasks we also edit
+points, a gap we could not detect statistically, even though they retrieve only 56--75\% of the curated skills, against a ceiling of 91\% for three picks. On the
+20 tasks that depend most on skills, the gap ranges from 3 to 30 points across selectors and run batches. On these tasks we also edit
 the most important skill. A generic version keeps at most a third of its benefit, and a neighboring skill or a version
 with one wrong detail keeps none of it. The agent follows the wrong detail in 42 of the 55 runs that read it. Adding
 the wrong versions to the library did not measurably lower task success, and the real skill was usually retrieved as
@@ -119,7 +121,7 @@ Without skills the agent passes 29\% of tasks, and with all curated skills it pa
 which closes 64--86\% of this gap, and the learned selectors trail the oracle by 4--6 points, a gap we could not detect statistically. On
 the 20-task subset, the key skill alone gives 63\%, a generic version 30\% (19\% on the tasks where it is not nearly
 identical to the original), a version with one wrong detail 23\% and no skills
-10\%. Our results suggest that cheap selection is good enough, and that the remaining gains depend on what skills
+10\%. Our results suggest that off-the-shelf selection is good enough on average, and that the remaining gains depend on what skills
 contain and how agents use them.
 
 % ===========================================================================
@@ -382,7 +384,8 @@ most useful curated skill adds 0.23 to the pass rate and the second adds 0.10.
 \begin{figure}[t]
   \centering
   \input{fig_perturb.tex}
-  \caption{Task pass rate with one version of the key skill, with 95\% confidence intervals over 20 tasks.}
+  \caption{Task pass rate with one version of the key skill. Dots are means over 20 tasks and lines are 95\%
+  confidence intervals.}
   \label{fig:perturb}
 \end{figure}
 % source: results/followup.md, results/wrong_audit.md
