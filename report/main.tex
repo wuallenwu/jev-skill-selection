@@ -164,7 +164,7 @@ accuracy. Nothing is trained, so there is no train/test split, and all selectors
 \subsection{Skill libraries}
 The 84 tasks have 199 curated skills, with 2--3 per task. Distractors come from SkillsMP community skills
 \citep{skillsmp}. We remove copies of curated skills by comparing the content hash, repository link and directory
-name, remove 61 near-duplicates with cosine similarity of 0.8 or higher, and drop broken entries, leaving 31,869
+name, remove 61 near-duplicates that share a name with a curated skill and have a text similarity of 0.8 or higher, and drop broken entries, leaving 31,869
 distractors. The 1K library contains the 199 curated skills and 801 sampled distractors (seed 0), and the 35K library
 contains all 32,068 skills. For consistency, we normalize the SKILL.md filename case, line endings and frontmatter,
 since the agent harness otherwise skips some skills.
@@ -187,7 +187,7 @@ the detail they check:
         checked.
 \end{itemize}
 The variants were generated with Claude Opus 5.5 in Claude Code on medium effort according to the spec, and then
-independently reviewed. The review found 4 wrong variants invalid. For example, one ``wrong'' edit fixes a real bug
+independently reviewed. The review and a later audit of the runs found 4 wrong variants invalid. For example, one ``wrong'' edit fixes a real bug
 that the verifier depends on. It also found 4 generic variants nearly identical to the original. We fixed 2 other
 generic variants before the follow-up runs, and we report results both with and without the invalid wrong variants.
 
@@ -269,7 +269,7 @@ with 20,000 draws, and a 95\% bootstrap confidence interval over tasks. We also 
 SKILL.md file. We checked this logger by hand on 29 trajectories, and it misses about 15\% of reads. For the
 confounder test, we also rank each variant against the key skill in the 35K library for every selector, without
 running the agent. Each DeepSeek run costs about \$0.05 in LLM calls. Across all runs, LLM calls cost \$390 by our
-logs, Jev cost \$1, and Modal sandboxes cost about \$330. \todo{confirm the Modal total on the bill}
+logs, Jev cost \$1, and Modal cost \$328, of which \$254 was for agent sandboxes.
 
 % ===========================================================================
 \section{Results}
@@ -497,9 +497,11 @@ Skills are third-party code and instructions that agents execute. Our wrong-vari
 confident errors, so a malicious or careless skill can steer an agent, which is a supply-chain and prompt-injection
 risk for public skill libraries. We safeguarded agent runs by running each one in an isolated Modal sandbox with no
 access to our accounts. The perturbed variants are deliberately wrong, so they must only be released with labelling
-that says so. No skill or task contains personal data, and community skills are used under their listed licenses.
-\todo{check licenses} We used Claude Code to help write the code and the perturbed variants and to edit this report,
-and we checked all results and text ourselves. \todo{confirm the AI-use wording}
+that says so. Our experiments do not use personal data. SkillsBench and Harbor are released under the Apache 2.0
+license. The SkillsMP skills come from public GitHub repositories with their own licenses, which we did not check one
+by one, so we use them only for research. We used Claude Code to help write the code, generate and review the
+perturbed variants, label the hand-read trajectories, and draft and edit this report. We checked the results and the
+text ourselves and take responsibility for all of it.
 
 \section*{Team Member Contributions}
 
@@ -508,7 +510,7 @@ selectors, and ran and analyzed the selector, oracle, degraded-oracle and full-l
 (\S\ref{sec:main}--\ref{sec:curated}, \S\ref{sec:full}). Daniel Guo was responsible for the side experiments. He built
 the perturbed key skills and ran and analyzed the perturbation, confounder, Jev cutoff and other-model experiments
 (\S\ref{sec:perturb}, \S\ref{sec:confound}, \S\ref{sec:jev}). Both authors contributed equally to the poster and the
-writing of this report. \todo{check the experiment split, including the random-3, near-miss and failure analysis}
+writing of this report.
 
 \bibliography{custom}
 
