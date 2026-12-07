@@ -28,7 +28,7 @@
 \graphicspath{{figs/}{../results/figs/}}
 
 \title{Good-Enough Skill Selection Is Good Enough: \\
-Skill Selectors Close Most of the Gap to Perfect Retrieval in Agent Task Success}
+Skill Selectors Close Most of the Oracle Gap in Agent Task Success}
 
 \author{Allen Wu \\
   Carnegie Mellon University \\
@@ -60,7 +60,7 @@ task. Selectors are evaluated on retrieval accuracy, but it is not known how muc
 success. We run DeepSeek V4 Flash on 84 SkillsBench tasks with four selectors over libraries of 1K and 35K skills, and
 compare them against no-skill, oracle, degraded-oracle and placebo conditions in about 5,600 agent runs. We find that
 selectors close 64--86\% of the gap between no skills and the oracle. Learned selectors trail the oracle by 4--6
-points, a gap we could not detect statistically, even though they retrieve only 56--75\% of the curated skills. On the
+points, a gap we could not detect statistically, even though they retrieve only 56--75\% of the curated skills, where 3 skills can hold at most 91\%. On the
 20 tasks that depend most on skills, the gap ranges from 3 to 30 points across selectors. On these tasks we also edit
 the most important skill. A generic version keeps at most a third of its benefit, and a neighboring skill or a version
 with one wrong detail keeps none of it. The agent follows the wrong detail in 42 of the 55 runs that read it. Adding
@@ -234,10 +234,10 @@ as follows:
 \subsection{Conditions}
 Each condition answers one question:
 \begin{itemize}
-  \item \textbf{None and oracle} give the lower and upper bounds, with no skills and with all curated skills.
+  \item \textbf{None and oracle} give the lower and upper bounds, with no skills and with all of the task's 1--7 curated skills.
   \item \textbf{Degraded oracle} sets selection accuracy directly. Each of the 3 skill slots holds a curated skill
-        with probability $p$ and a random distractor otherwise, for $p$ of 25\%, 50\% and 75\%, drawing curated skills without replacement. A task with fewer than
-        3 curated skills reaches full recall as soon as any slot holds one, so the measured recall is higher than
+        with probability $p$ and a random distractor otherwise, for $p$ of 25\%, 50\% and 75\%, drawing curated skills without replacement. Tasks with fewer than
+        3 curated skills need fewer curated slots to reach full recall, so the measured recall is higher than
         $p$. This shows how task success grows with recall.
   \item \textbf{Random 3} gives three random distractors and tests whether any skill helps.
   \item \textbf{Near-miss} gives the embedding selector's top 3 with the curated skills removed, and tests whether
@@ -279,7 +279,8 @@ Table~\ref{tab:runs} lists the runs per condition.
 \end{table}
 
 \subsection{Metrics and statistics}
-Task success is the verifier's pass or fail. Recall@3 is the fraction of a task's curated skills in the top 3, and
+Task success is the verifier's pass or fail. Recall@3 is the fraction of a task's curated skills in the top 3, which
+can reach at most 0.91 on average because 20 tasks have more than 3 curated skills, and
 gap closed is (condition $-$ none) / (oracle $-$ none). We treat tasks as the unit of analysis, averaging the 3 runs
 of each task. For each comparison we compute paired differences over tasks, a two-sided sign-flip permutation test
 with 20,000 draws, and a 95\% bootstrap confidence interval over tasks. We also record whether the agent opened a
@@ -323,11 +324,12 @@ other tasks.
 The gap is larger on the tasks that depend most on skills. On the 20 perturbation tasks (\S\ref{sec:data-perturb}),
 a fresh run of the oracle passes 0.83, while the selectors from the main runs pass 0.53--0.80
 (Table~\ref{tab:subset}). These come from different batches of runs, since the main-run oracle was used to choose the
-tasks. The oracle is
+tasks. The fresh oracle ran in the same batch as the follow-up runs and timed out in 2 of 60 runs. It is
 significantly better than BM25 at both library sizes and than Jev at 1K, by 0.23--0.30, and better than the other
-selectors by 0.03--0.18, which is not significant. A fresh run of the embedding selector at 35K with the same skills
-passed only 0.58 instead of 0.80, and it timed out in 10 of 60 runs instead of 2, so results on this small subset also
-vary between runs.
+main-run selectors by 0.03--0.18, which is not significant. A rerun of the embedding selector at 35K in the follow-up
+batch, with the same skills, passed only 0.58 instead of 0.80, a significant difference (p = 0.008), and it timed out
+in 10 of 60 runs instead of 2. Against this rerun, the oracle is better by 0.25 (p = 0.002), so on this small subset
+the measured gap depends on the batch of runs.
 
 \begin{table*}[t]
   \centering\small
@@ -477,16 +479,18 @@ gives fewer skills at no measurable cost.
 % source: results/model_compare.md
 We ran GLM-5.3 \citep{glm53} and Gemma 4 31B \citep{gemma4} once on a 39-task subset to check whether skill use
 depends on the model. Gemma opens skills in 38\% of runs, while GLM opens them in 98\% of runs but times out in 36\%. On these tasks,
-DeepSeek passes 0.16 with no skills, 0.56--0.62 with Jev and Qwen3-Embedding at 1K and 0.76 with the oracle. GLM
-passes 0.28, 0.51--0.54 and 0.51, so its selectors match its oracle, and Gemma passes 0.08, 0.05--0.26 and 0.21, so it
-barely benefits from skills.
+DeepSeek passes 0.16 with no skills, 0.56--0.62 with Jev and Qwen3-Embedding at 1K and 0.76 with the oracle,
+although its no-skill and oracle runs are the ones used to choose these tasks, which inflates the gap. GLM passes 0.28,
+0.51--0.54 and 0.51, so its selectors are level with its oracle. Gemma passes 0.08, 0.05--0.26 and 0.21, which with one
+run per task is too noisy to show a benefit from skills.
 The subset is the same 39 tasks as in \S\ref{sec:main}, where DeepSeek with the oracle beats no skills by at
 least a third, so these results are only a pilot.
 
 % ===========================================================================
 \section{Discussion}
-We find that selection accuracy is only part of the explanation for task success, because the gain is concentrated in
-a key skill, and missing one of several curated skills costs little. This suggests that recall overstates how much
+We find that selection accuracy is only part of the explanation for task success, because missing one of several
+curated skills costs little, and at 35K selectors miss curated skills more often on tasks where skills do not change
+the outcome. This suggests that recall overstates how much
 selector differences matter, since selectors with recall from 0.51 to 0.75 differ by at most 6 points in pass rate.
 Selectors retrieve the key skill at about the rate of their recall (Table~\ref{tab:keyhit}), so this does not come
 from selectors favoring the key skill. We find additionally that the gain comes from exact
@@ -521,9 +525,11 @@ points between a selector and the oracle, and on the 20-task subset the same emb
 batch of runs and 0.58 in another.
 
 The perturbation study covers only 20 tasks. The variants were written to a spec with LLM help and then reviewed, and
-4 wrong and 4 generic variants were judged invalid or weak after the first runs, and 2 siblings were judged weak, so we report all 20 tasks alongside
+4 wrong and 4 generic variants were judged invalid or weak after the first runs, and 2 siblings were judged weak and excluded from the valid-sibling numbers, so we report all 20 tasks alongside
 the valid 16. At 35K, Jev only reranks the embedding top 100, and we did not audit the threshold of the near-duplicate
-filter. Recall counts only curated skills as correct, although a distractor could also be useful. Finally, the
+filter. Recall counts only curated skills as correct, although a distractor could also be useful. On the 20-task subset,
+three of the four selectors pass more tasks with the 35K library than with the 1K library despite lower recall, which
+may reflect useful distractors but is within the noise of this subset. Finally, the
 skill-open logger misses about 15\% of reads.
 
 \section*{Ethical Considerations}
@@ -706,8 +712,8 @@ the wrong-run audit showed that dropping baseMVA only rescales the angles and le
 verified output unchanged, since the agent adopted them and still passed, but we kept these tasks in the valid 16. Two of the
 weak generic variants, radar-vital-signs and gravitational-wave-detection, kept the key value in their description,
 so we fixed them and reran them before the follow-up analysis. All sibling variants were judged valid except
-syzkaller-ppdev-syzlang and exoplanet-detection-period, whose siblings teach the same conventions or method that the
-tests check.
+syzkaller-ppdev-syzlang and exoplanet-detection-period, whose siblings were judged weak because they teach the same
+conventions or method that the tests check. We exclude these two from the valid-sibling numbers.
 
 \begin{table*}[t]
   \centering\footnotesize\setlength{\tabcolsep}{4pt}
